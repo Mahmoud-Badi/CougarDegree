@@ -130,13 +130,140 @@ class DegreePlanningService {
         throw new Error(`No degree data found for ${major}`);
       }
 
-      // For now, return a working template while we debug Gemini
-      return this.generateTemplatePlan(degreeData, currentCourses, startSemester);
+      // Call Gemini API to generate the degree plan
+      return await this.callGeminiAPI(degreeData, currentCourses, startSemester);
       
     } catch (error) {
       console.error('Error in generateDegreePlan:', error);
       throw new Error(`Failed to generate degree plan: ${error.message}`);
     }
+  }
+
+  /**
+   * Call Gemini API to generate degree plan
+   */
+  async callGeminiAPI(degreeData, currentCourses, startSemester) {
+    try {
+      console.log('🤖 Calling Gemini API...');
+      
+      // Build the prompt
+      const prompt = this.buildGeminiPrompt(degreeData, currentCourses, startSemester);
+      
+      const response = await axios.post(
+        GEMINI_URL,
+        {
+          contents: [{
+            parts: [{
+              text: prompt
+            }]
+          }],
+          generationConfig: {
+            temperature: 0.7,
+            topK: 40,
+            topP: 0.95,
+            maxOutputTokens: 8192,
+          }
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          timeout: 120000 // 2 minute timeout
+        }
+      );
+
+      // Parse the response
+      const aiText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!aiText) {
+        throw new Error('No response from Gemini API');
+      }
+
+      console.log('✅ Received response from Gemini');
+      
+      // Extract JSON from response (remove markdown code blocks if present)
+      let jsonText = aiText.trim();
+      if (jsonText.startsWith('```json')) {
+        jsonText = jsonText.replace(/```json\n?/g, '').replace(/```\n?$/g, '');
+      } else if (jsonText.startsWith('```')) {
+        jsonText = jsonText.replace(/```\n?/g, '');
+      }
+      
+      // Parse the JSON response
+      const degreePlan = JSON.parse(jsonText);
+      
+      return {
+        degreePlan: degreePlan,
+        metadata: {
+          generatedAt: new Date().toISOString(),
+          aiProvider: 'Google Gemini 2.5 Flash',
+          major: degreeData.major,
+          totalSemesters: 8
+        }
+      };
+      
+    } catch (error) {
+      console.error('❌ Gemini API error:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Build prompt for Gemini API
+   */
+  buildGeminiPrompt(degreeData, currentCourses, startSemester) {
+    const scienceCourses = this.uhCoreCourses?.science || [];
+    
+    const prompt = `You are a University of Houston academic advisor AI. Generate an 8-semester degree plan for a student.
+
+**DEGREE INFORMATION:**
+- Major: ${degreeData.major}
+- Total Credits Required: ${degreeData.total_credit_hours}
+- Start Semester: ${startSemester || 'Fall 2025'}
+
+**AVAILABLE COURSES:**
+${JSON.stringify(degreeData.courses, null, 2)}
+
+**SCIENCE COURSES (from UH Core):**
+${JSON.stringify(scienceCourses, null, 2)}
+
+**COMPLETED COURSES:**
+${currentCourses && currentCourses.length > 0 ? JSON.stringify(currentCourses) : 'None'}
+
+**REQUIREMENTS:**
+1. Generate EXACTLY 8 semesters
+2. Each semester must have 12-15 credit hours
+3. Maximum 5 courses per semester
+4. Include prerequisite courses before advanced courses
+5. Balance difficulty across semesters
+6. Include science courses (Physics/Chemistry) in semesters 2-4
+7. Do NOT include any courses from the completed list
+8. Generate semester names starting from "${startSemester || 'Fall 2025'}" (alternating Fall/Spring)
+
+**OUTPUT FORMAT (STRICT JSON):**
+{
+  "major": "${degreeData.major}",
+  "totalCredits": ${degreeData.total_credit_hours},
+  "semesters": [
+    {
+      "semester": 1,
+      "semesterName": "Fall 2025",
+      "totalCredits": 15,
+      "courses": [
+        {
+          "code": "ENGL 1301",
+          "name": "First Year Writing I",
+          "credits": 3,
+          "type": "Core",
+          "prerequisites": []
+        }
+      ]
+    }
+  ]
+}
+
+Generate the complete 8-semester plan now:`;
+    
+    return prompt;
   }
 
   /**

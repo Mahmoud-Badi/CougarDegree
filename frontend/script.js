@@ -157,13 +157,7 @@ class CougarDegreePlanner {
             // Try to generate degree plan using AI backend first
             let degreePlan;
             try {
-                console.log('🚀 Attempting to generate degree plan with AI...');
-                console.log('📝 Major:', major);
-                console.log('📝 Start Semester:', startSemester);
-                console.log('📝 Taken classes:', takenClasses);
                 degreePlan = await this.generateDegreePlanWithAI(major, takenClasses, startSemester);
-                console.log('✅ AI degree plan generated successfully!');
-                console.log('📊 AI degree plan:', degreePlan);
             } catch (aiError) {
                 console.error('❌ AI backend failed:', aiError);
                 console.error('❌ AI Error details:', aiError.message);
@@ -461,8 +455,6 @@ class CougarDegreePlanner {
 
     async generateDegreePlanWithAI(major, currentCourses = [], startSemester = 'Fall 2025') {
         try {
-            console.log('🤖 Calling AI backend...', `${this.apiBaseUrl}/degree-plan`);
-            console.log('📝 Request data:', { major, currentCourses, startSemester });
             
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
@@ -488,18 +480,13 @@ class CougarDegreePlanner {
 
             clearTimeout(timeoutId);
 
-            console.log('📡 Response status:', response.status);
-            console.log('📡 Response ok:', response.ok);
-
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
 
             const data = await response.json();
-            console.log('📊 AI Response data:', data);
             
             if (data.success) {
-                console.log('✅ AI data converted successfully');
                 return this.convertAIDegreePlan(data.data);
             } else {
                 throw new Error(data.message || 'Failed to generate degree plan');
@@ -515,11 +502,8 @@ class CougarDegreePlanner {
     }
 
     convertAIDegreePlan(aiData) {
-        console.log('🔄 Converting AI data...', aiData);
-        
         // Convert AI response format to our local format
         const degreePlan = aiData.degreePlan || aiData;
-        console.log('📋 Degree plan data:', degreePlan);
         
         // Calculate progress based on taken classes
         const takenClasses = this.getTakenClasses();
@@ -556,7 +540,6 @@ class CougarDegreePlanner {
             metadata: aiData.metadata || {}
         };
         
-        console.log('✅ Converted data:', converted);
         return converted;
     }
 

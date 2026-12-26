@@ -7,7 +7,7 @@ class CougarDegreePlanner {
         this.editBtn = document.getElementById('editPlanBtn');
         this.loadingSpinner = document.getElementById('loadingSpinner');
         
-        // Backend API configuration
+        // backend API configuration
         this.apiBaseUrl = 'http://localhost:3001/api';
         
         this.initializeEventListeners();
@@ -19,7 +19,7 @@ class CougarDegreePlanner {
         this.form.addEventListener('submit', (e) => this.handleFormSubmit(e));
         this.editBtn.addEventListener('click', () => this.editPlan());
         
-        // Connect Get Started button to scroll to form
+        // connect get started button to scroll to form
         const getStartedBtn = document.querySelector('.get-started-btn');
         if (getStartedBtn) {
             getStartedBtn.addEventListener('click', () => {
@@ -32,7 +32,7 @@ class CougarDegreePlanner {
     }
 
     initializeSampleData() {
-        // Sample degree requirements for different majors
+        // sample degree requirements for different majors
         this.degreeRequirements = {
             cs: {
                 name: 'Bachelor of Science in Computer Science',
@@ -146,24 +146,24 @@ class CougarDegreePlanner {
             return;
         }
 
-        // Show loading state
+        // show loading state
         this.showLoading();
 
         try {
-            // Parse classes taken
+            // parse classes taken
             const takenClasses = classesTaken ? 
                 classesTaken.split(',').map(code => code.trim().toUpperCase()) : [];
 
-            // Try to generate degree plan using AI backend first
+            // try to generate degree plan using AI backend first
             let degreePlan;
             try {
                 degreePlan = await this.generateDegreePlanWithAI(major, takenClasses, startSemester);
             } catch (aiError) {
-                console.error('❌ AI backend failed:', aiError);
-                console.error('❌ AI Error details:', aiError.message);
-                console.error('❌ AI Error stack:', aiError.stack);
+                console.error('AI backend failed:', aiError);
+                console.error('AI Error details:', aiError.message);
+                console.error('AI Error stack:', aiError.stack);
                 
-                // Show user-friendly error message based on error type
+                // show user-friendly error message based on error type
                 let errorMessage = 'Failed to generate degree plan. Please try again.';
                 
                 if (aiError.message.includes('timeout') || aiError.message.includes('timed out')) {
@@ -178,10 +178,10 @@ class CougarDegreePlanner {
                 return;
             }
             
-            // Display results
+            // display results
             this.displayDegreePlan(degreePlan);
             
-            // Scroll to results section
+            // scroll to results section
             setTimeout(() => {
                 document.getElementById('resultsSection').scrollIntoView({ 
                     behavior: 'smooth',
@@ -211,7 +211,7 @@ class CougarDegreePlanner {
     }
 
     generateDegreePlan(major, startSemester, takenClasses) {
-        // Map full major names to keys
+        // map full major names to keys
         const majorMapping = {
             'Computer Science': 'cs',
             'Software Engineering': 'cs',
@@ -234,7 +234,7 @@ class CougarDegreePlanner {
             'Education': 'education'
         };
         
-        // Handle both full names and old lowercase values
+        // handle both full names and old lowercase values
         let majorKey;
         if (majorMapping[major]) {
             majorKey = majorMapping[major];
@@ -250,30 +250,30 @@ class CougarDegreePlanner {
 
         const allCourses = [...majorData.required, ...majorData.electives];
 
-        // Filter out taken classes
+        // filter out taken classes
         const remainingCourses = allCourses.filter(course => 
             !takenClasses.includes(course.code)
         );
 
-        // Calculate progress
+        // calculate progress
         const takenCourses = allCourses.filter(course => 
             takenClasses.includes(course.code)
         );
         const completedCredits = takenCourses.reduce((sum, course) => sum + course.credits, 0);
         const progressPercentage = Math.round((completedCredits / majorData.totalCredits) * 100);
 
-        // Simple semester distribution (15 credits per semester)
+        // simple semester distribution (15 credits per semester)
         const semesters = [];
         let currentSemester = 1;
         let currentCredits = 0;
         let semesterCourses = [];
 
-        // Sort courses by prerequisites and difficulty (simplified)
+        // sort courses by prerequisites and difficulty (simplified)
         const sortedCourses = this.sortCoursesByPrerequisites(remainingCourses, takenClasses);
 
         for (const course of sortedCourses) {
             if (currentCredits + course.credits > 15) {
-                // Start new semester
+                // start new semester
                 semesters.push({
                     number: currentSemester,
                     courses: [...semesterCourses],
@@ -288,7 +288,7 @@ class CougarDegreePlanner {
             currentCredits += course.credits;
         }
 
-        // Add remaining courses to last semester
+        // add remaining courses to last semester
         if (semesterCourses.length > 0) {
             semesters.push({
                 number: currentSemester,
@@ -310,7 +310,7 @@ class CougarDegreePlanner {
     }
 
     sortCoursesByPrerequisites(courses, takenClasses) {
-        // Simple sorting - prioritize courses with no prerequisites or satisfied prerequisites
+        // simple sorting - prioritize courses with no prerequisites or satisfied prerequisites
         return courses.sort((a, b) => {
             const aPrereqsMet = a.prerequisites.every(prereq => takenClasses.includes(prereq));
             const bPrereqsMet = b.prerequisites.every(prereq => takenClasses.includes(prereq));
@@ -318,16 +318,16 @@ class CougarDegreePlanner {
             if (aPrereqsMet && !bPrereqsMet) return -1;
             if (!aPrereqsMet && bPrereqsMet) return 1;
             
-            // If both have same prerequisite status, sort by course code
+            // if both have same prerequisite status, sort by course code
             return a.code.localeCompare(b.code);
         });
     }
 
     displayDegreePlan(degreePlan) {
-        // Update progress bar
+        // update progress bar
         this.updateProgressBar(degreePlan);
         
-        // Group semesters by year (semester names are already in each semester object)
+        // group semesters by year (semester names are already in each semester object)
         const years = this.groupSemestersByYear(degreePlan.semesters);
         
         let html = '';
@@ -369,7 +369,7 @@ class CougarDegreePlanner {
         let currentYear = [];
         
         semesters.forEach((semester, index) => {
-            // Use the semester name from the backend (already set in convertAIDegreePlan)
+            // use the semester name from the backend (already set in convertAIDegreePlan)
             const semesterName = semester.name || `Semester ${semester.semester || index + 1}`;
             const isFall = semesterName.toLowerCase().includes('fall');
             
@@ -379,9 +379,9 @@ class CougarDegreePlanner {
                 isFall: isFall
             });
             
-            // If we have 2 semesters (Fall and Spring) or this is the last semester, complete the year
+            // if we have 2 semesters (Fall and Spring) or this is the last semester, complete the year
             if (currentYear.length === 2 || index === semesters.length - 1) {
-                // Sort so Fall comes first, then Spring
+                // sort so Fall comes first, then Spring
                 currentYear.sort((a, b) => {
                     if (a.isFall && !b.isFall) return -1;
                     if (!a.isFall && b.isFall) return 1;
@@ -441,12 +441,12 @@ class CougarDegreePlanner {
     populateMajorDropdown(majors) {
         const majorSelect = document.getElementById('major');
         if (majorSelect) {
-            // Clear existing options except the first one
+            // clear existing options except the first one
             majorSelect.innerHTML = '<option value="">Select your major</option>';
             
             majors.forEach(major => {
                 const option = document.createElement('option');
-                option.value = major; // Use full major name as value
+                option.value = major; // use full major name as value
                 option.textContent = major;
                 majorSelect.appendChild(option);
             });
@@ -457,7 +457,7 @@ class CougarDegreePlanner {
         try {
             
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
+            const timeoutId = setTimeout(() => controller.abort(), 120000); // 2-minute timeout
 
             const response = await fetch(`${this.apiBaseUrl}/degree-plan`, {
                 method: 'POST',
@@ -493,19 +493,19 @@ class CougarDegreePlanner {
             }
         } catch (error) {
             if (error.name === 'AbortError') {
-                console.error('❌ AI API Timeout: Request took too long (>30s)');
+                console.error('AI API Timeout: Request took too long (>30s)');
                 throw new Error('AI request timed out. Please try again.');
             }
-            console.error('❌ AI API Error:', error);
+            console.error('AI API Error:', error);
             throw error;
         }
     }
 
     convertAIDegreePlan(aiData) {
-        // Convert AI response format to our local format
+        // convert AI response format to our local format
         const degreePlan = aiData.degreePlan || aiData;
         
-        // Calculate progress based on taken classes
+        // calculate progress based on taken classes
         const takenClasses = this.getTakenClasses();
         const allCourses = degreePlan.semesters.flatMap(sem => sem.courses);
         const takenCourses = allCourses.filter(course => 
@@ -563,7 +563,7 @@ class CougarDegreePlanner {
     }
 }
 
-// Initialize the application when DOM is loaded
+// initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     new CougarDegreePlanner();
 });

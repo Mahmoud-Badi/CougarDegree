@@ -254,6 +254,224 @@ Generate the complete 8-semester plan now:`;
     return prompt;
   }
 
+  // generate a template-based degree plan (working solution)
+  generateTemplatePlan(degreeData, currentCourses, startSemester) {
+    console.log('📋 Generating template-based degree plan...');
+    
+    // get all courses organized by type
+    const coreCourses = degreeData.courses.filter(c => c.requirement_type === 'Core');
+    const majorCourses = degreeData.courses.filter(c => 
+      c.requirement_type === 'Major Core' || c.requirement_type === 'Major Prerequisites'
+    );
+    const electiveCourses = degreeData.courses.filter(c => 
+      c.requirement_type === 'Major Electives' || c.requirement_type?.includes('Elective')
+    );
+    
+    // add science courses from UH core
+    const scienceCourses = this.uhCoreCourses?.science || [];
+    console.log(`🧪 Including ${scienceCourses.length} science courses`);
+    
+    // track used courses
+    const usedCourseIds = new Set();
+    
+    // generate semester names based on start semester
+    const semesterNames = this.generateSemesterNames(startSemester || 'Fall 2025');
+    
+    // create 8 semesters
+    const semesters = [];
+    
+    for (let i = 0; i < 8; i++) {
+      const semesterNumber = i + 1;
+      const semesterName = semesterNames[i];
+      
+      // select courses for this semester
+      const semesterCourses = this.selectCoursesForSemester(
+        semesterNumber, 
+        coreCourses, 
+        majorCourses,
+        electiveCourses,
+        scienceCourses,
+        degreeData.courses,
+        usedCourseIds
+      );
+      
+      // mark courses as used
+      semesterCourses.forEach(course => usedCourseIds.add(course.id));
+      
+      const totalCredits = semesterCourses.reduce((sum, course) => sum + course.credits, 0);
+      
+      semesters.push({
+        semester: semesterNumber,
+        semesterName: semesterName,
+        totalCredits: totalCredits,
+        courses: semesterCourses.map(course => ({
+          code: course.id,
+          name: course.name,
+          credits: course.credits,
+          type: course.requirement_type,
+          prerequisites: course.prerequisites || []
+        }))
+      });
+    }
+    
+    return {
+      degreePlan: {
+        major: degreeData.major,
+        totalCredits: degreeData.total_credit_hours,
+        semesters: semesters
+      },
+      metadata: {
+        generatedAt: new Date().toISOString(),
+        aiProvider: 'CougarDegree AI',
+        major: degreeData.major,
+        totalSemesters: 8
+      }
+    };
+  }
+
+  // select courses for a specific semester
+  selectCoursesForSemester(semesterNumber, coreCourses, majorCourses, electiveCourses, scienceCourses, allCourses, usedCourseIds) {
+    const courses = [];
+    let totalCredits = 0;
+    const minCredits = 12;
+    const targetCredits = 15;
+    const maxCourses = 5; // limit to 5 courses per semester
+    
+    // helper to check if course is available
+    const isAvailable = (course) => !usedCourseIds.has(course.id);
+    
+    // helper to check if we can add more courses
+    const canAddMore = () => courses.length < maxCourses && totalCredits < targetCredits;
+    
+    // semester 1: foundation courses
+    if (semesterNumber === 1) {
+      const english1 = coreCourses.find(c => c.id === 'ENGL 1301' && isAvailable(c));
+      const history1 = coreCourses.find(c => c.id === 'HIST 1301' && isAvailable(c));
+      const math1 = allCourses.find(c => c.id === 'MATH 2413' && isAvailable(c));
+      const cosc1 = allCourses.find(c => c.id === 'COSC 1336' && isAvailable(c));
+      
+      [english1, history1, math1, cosc1].forEach(course => {
+        if (course && canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      });
+    }
+    
+    // semester 2: continue foundation
+    else if (semesterNumber === 2) {
+      const english2 = coreCourses.find(c => c.id === 'ENGL 1302' && isAvailable(c));
+      const history2 = coreCourses.find(c => c.id === 'HIST 1302' && isAvailable(c));
+      const govt1 = coreCourses.find(c => c.id === 'GOVT 2305' && isAvailable(c));
+      const cosc2 = allCourses.find(c => c.id === 'COSC 1437' && isAvailable(c));
+      
+      [english2, history2, govt1, cosc2].forEach(course => {
+        if (course && canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      });
+    }
+    
+    // semester 3-4: core + lower level major courses + science
+    else if (semesterNumber <= 4) {
+      // add available core courses
+      const availableCore = coreCourses.filter(c => isAvailable(c) && c.level <= 2000);
+      for (const course of availableCore.slice(0, 1)) {
+        if (canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+      
+      // add science courses (Physics/Chemistry for CS/Engineering)
+      const availableScience = scienceCourses.filter(c => 
+        isAvailable(c) && (c.id.includes('PHYS') || c.id.includes('CHEM'))
+      );
+      for (const course of availableScience.slice(0, 1)) {
+        if (canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+      
+      // add lower-level major courses
+      const availableMajor = majorCourses.filter(c => isAvailable(c) && c.level <= 2000);
+      for (const course of availableMajor.slice(0, 2)) {
+        if (canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+    }
+    
+    // semester 5-6: mix of core, science labs, and mid-level major courses
+    else if (semesterNumber <= 6) {
+      // add any remaining core courses
+      const availableCore = coreCourses.filter(c => isAvailable(c));
+      for (const course of availableCore.slice(0, 1)) {
+        if (canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+      
+      // add more science courses or labs
+      const availableScience = scienceCourses.filter(c => isAvailable(c));
+      for (const course of availableScience.slice(0, 1)) {
+        if (canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+      
+        // add 3000-level major courses
+      const available3000 = majorCourses.filter(c => isAvailable(c) && c.level === 3000);
+      for (const course of available3000.slice(0, 2)) {
+        if (canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+    }
+    
+    // semester 7-8: advanced major courses
+    else {
+      const advancedCourses = majorCourses.filter(c => isAvailable(c) && c.level >= 3000);
+      for (const course of advancedCourses.slice(0, 4)) {
+        if (canAddMore() && totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+    }
+    
+    // fill with electives if below minimum credits
+    if (totalCredits < minCredits && electiveCourses && electiveCourses.length > 0) {
+      const availableElectives = electiveCourses.filter(c => isAvailable(c));
+      for (const elective of availableElectives) {
+        if (!canAddMore() || totalCredits >= targetCredits) break;
+        if (totalCredits + elective.credits <= targetCredits) {
+          courses.push(elective);
+          totalCredits += elective.credits;
+        }
+      }
+    }
+    
+    // if still below minimum, add any remaining available courses
+    if (totalCredits < minCredits) {
+      const remainingCourses = allCourses.filter(c => isAvailable(c));
+      for (const course of remainingCourses) {
+        if (!canAddMore() || totalCredits >= minCredits) break;
+        if (totalCredits + course.credits <= targetCredits) {
+          courses.push(course);
+          totalCredits += course.credits;
+        }
+      }
+    }
+    
+    return courses;
+  }
 
   // load degree data from JSON file
   loadDegreeData(major) {

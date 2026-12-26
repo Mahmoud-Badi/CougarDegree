@@ -90,9 +90,8 @@
       "id": "MATH 2318",
       "name": "Linear Algebra",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2413"
-      ],
+      "prerequisites": [],
+      "corequisites": ["MATH 2414"],
       "requirement_type": "Major Prerequisites",
       "level": 2000
     },
@@ -156,9 +155,8 @@
       "id": "COSC 1437",
       "name": "Introduction to Programming",
       "credits": 4,
-      "prerequisites": [
-        "COSC 1336"
-      ],
+      "prerequisites": ["COSC 1336"],
+      "corequisites": ["MATH 2413"],
       "requirement_type": "Major Prerequisites",
       "level": 1000
     },
@@ -166,9 +164,8 @@
       "id": "COSC 2436",
       "name": "Programming and Data Structures",
       "credits": 4,
-      "prerequisites": [
-        "COSC 1437"
-      ],
+      "prerequisites": ["COSC 1437", "MATH 2305"],
+      "corequisites": ["MATH 2414"],
       "requirement_type": "Major Prerequisites",
       "level": 2000
     },

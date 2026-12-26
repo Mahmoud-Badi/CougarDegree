@@ -101,9 +101,8 @@
       "id": "MATH 2318",
       "name": "Linear Algebra",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2413"
-      ],
+      "prerequisites": [],
+      "corequisites": ["MATH 2414"],
       "requirement_type": "Major Prerequisites",
       "level": 2000
     },
@@ -111,9 +110,8 @@
       "id": "MATH 2131",
       "name": "Linear Algebra Lab",
       "credits": 1,
-      "prerequisites": [
-        "MATH 2318"
-      ],
+      "prerequisites": [],
+      "corequisites": ["MATH 2318"],
       "requirement_type": "Major Prerequisites",
       "level": 2000
     },
@@ -121,9 +119,7 @@
       "id": "MATH 3325",
       "name": "Transition to Advanced Mathematics",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2415"
-      ],
+      "prerequisites": [["MATH 2415", "MATH 2318", "MATH 3321"]],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -131,9 +127,7 @@
       "id": "MATH 3333",
       "name": "Intermediate Analysis",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3325"
-      ],
+      "prerequisites": ["MATH 2415", "MATH 3325"],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -141,9 +135,7 @@
       "id": "MATH 3331",
       "name": "Intermediate Differential Equations",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2415"
-      ],
+      "prerequisites": ["MATH 2415", "MATH 2318"],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -151,9 +143,7 @@
       "id": "MATH 3330",
       "name": "Abstract Algebra",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3325"
-      ],
+      "prerequisites": ["MATH 2318", "MATH 3325"],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -161,9 +151,7 @@
       "id": "MATH 3334",
       "name": "Advanced Multivariable & Vector Calculus",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2415"
-      ],
+      "prerequisites": ["MATH 2318", "MATH 3333"],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -171,9 +159,7 @@
       "id": "MATH 3363",
       "name": "Introduction to Partial Differential Equations",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": ["MATH 2415", ["MATH 3321", "MATH 3331"]],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -181,9 +167,7 @@
       "id": "MATH 3364",
       "name": "Introduction to Complex Analysis",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3333"
-      ],
+      "prerequisites": ["MATH 2415"],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -191,9 +175,7 @@
       "id": "MATH 3338",
       "name": "Probability",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2415"
-      ],
+      "prerequisites": ["MATH 2414"],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -201,9 +183,7 @@
       "id": "MATH 3339",
       "name": "Statistics for the Sciences",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3338"
-      ],
+      "prerequisites": ["MATH 2414"],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -211,9 +191,7 @@
       "id": "MATH 3340",
       "name": "Intro to Fixed Income Math",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": ["MATH 2414"],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -221,9 +199,7 @@
       "id": "MATH 3349",
       "name": "Inferential Statistics",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3339"
-      ],
+      "prerequisites": ["MATH 3338"],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -231,9 +207,7 @@
       "id": "MATH 3379",
       "name": "Introduction to Higher Geometry",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3325"
-      ],
+      "prerequisites": [["MATH 2305", "MATH 2318", "MATH 3325"]],
       "requirement_type": "Major Electives",
       "level": 3000
     },
@@ -241,9 +215,7 @@
       "id": "MATH 4309",
       "name": "Mathematical Biology",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": ["BIOL 3301", "MATH 3331"],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -251,9 +223,7 @@
       "id": "MATH 4310",
       "name": "Biostatistics",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3339"
-      ],
+      "prerequisites": [["MATH 3339", "MATH 3349"], "BIOL 3306"],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -271,9 +241,7 @@
       "id": "MATH 4322",
       "name": "Introduction to Data Science and Machine Learning",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3339"
-      ],
+      "prerequisites": [["MATH 3339", "MATH 3349"]],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -281,9 +249,7 @@
       "id": "MATH 4323",
       "name": "Data Science and Statistical Learning",
       "credits": 3,
-      "prerequisites": [
-        "MATH 4322"
-      ],
+      "prerequisites": [["MATH 3339", "MATH 3349"]],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -311,9 +277,7 @@
       "id": "MATH 4339",
       "name": "Multivariate Statistics",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3339"
-      ],
+      "prerequisites": [["MATH 3339", "MATH 3349"]],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -321,9 +285,7 @@
       "id": "MATH 4350",
       "name": "Differential Geometry",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3325"
-      ],
+      "prerequisites": ["MATH 2415"],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -331,9 +293,7 @@
       "id": "MATH 4351",
       "name": "Calculus on Manifolds",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3334"
-      ],
+      "prerequisites": ["MATH 2415"],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -341,9 +301,7 @@
       "id": "MATH 4355",
       "name": "Mathematics of Signal Representation",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3334"
-      ],
+      "prerequisites": ["MATH 2415"],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -361,9 +319,7 @@
       "id": "MATH 4364",
       "name": "Intro to Numerical Analysis in Scientific Computing",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": [["MATH 3321", "MATH 3331", "MATH 3363"]],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -381,9 +337,7 @@
       "id": "MATH 4366",
       "name": "Numerical Linear Algebra",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": ["MATH 2318"],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -391,9 +345,7 @@
       "id": "MATH 4377",
       "name": "Advanced Linear Algebra I",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": ["MATH 2318", "MATH 3325"],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -411,9 +363,7 @@
       "id": "MATH 4380",
       "name": "Mathematical Introduction to Options",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3338"
-      ],
+      "prerequisites": ["MATH 2415", "MATH 3338"],
       "requirement_type": "Senior Sequence",
       "level": 4000
     },
@@ -421,9 +371,7 @@
       "id": "MATH 4383",
       "name": "Number Theory and Cryptography",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3325"
-      ],
+      "prerequisites": [["MATH 2305", "MATH 3330"]],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -431,9 +379,7 @@
       "id": "MATH 4388",
       "name": "History of Mathematics",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3325"
-      ],
+      "prerequisites": ["MATH 3333"],
       "requirement_type": "Major Electives",
       "level": 4000
     }

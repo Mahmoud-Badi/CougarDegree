@@ -323,9 +323,7 @@
       "id": "MATH 3331",
       "name": "Differential Equations",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2415"
-      ],
+      "prerequisites": ["MATH 2415", "MATH 2318"],
       "requirement_type": "NSM Natural Sciences",
       "level": 3000
     },
@@ -333,9 +331,7 @@
       "id": "MATH 3363",
       "name": "Introduction to Partial Differential Equations",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": ["MATH 2415", ["MATH 3321", "MATH 3331"]],
       "requirement_type": "NSM Natural Sciences",
       "level": 3000
     },
@@ -343,9 +339,7 @@
       "id": "MATH 3364",
       "name": "Complex Analysis",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3331"
-      ],
+      "prerequisites": ["MATH 2415"],
       "requirement_type": "NSM Natural Sciences",
       "level": 3000
     }

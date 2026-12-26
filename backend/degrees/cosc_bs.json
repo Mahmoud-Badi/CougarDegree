@@ -86,7 +86,8 @@
       "id": "MATH 2318",
       "name": "Linear Algebra",
       "credits": 3,
-      "prerequisites": ["MATH 2413"],
+      "prerequisites": [],
+      "corequisites": ["MATH 2414"],
       "requirement_type": "Major Prerequisites",
       "level": 2000
     },
@@ -119,6 +120,7 @@
       "name": "Introduction to Programming",
       "credits": 4,
       "prerequisites": ["COSC 1336"],
+      "corequisites": ["MATH 2413"],
       "requirement_type": "Major Core",
       "level": 1000
     },
@@ -126,7 +128,8 @@
       "id": "COSC 2436",
       "name": "Programming and Data Structures",
       "credits": 4,
-      "prerequisites": ["COSC 1437"],
+      "prerequisites": ["COSC 1437", "MATH 2305"],
+      "corequisites": ["MATH 2414"],
       "requirement_type": "Major Core",
       "level": 2000
     },
@@ -142,7 +145,7 @@
       "id": "COSC 3320",
       "name": "Algorithms and Data Structures",
       "credits": 3,
-      "prerequisites": ["COSC 2436"],
+      "prerequisites": ["COSC 2436", "MATH 2305"],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -150,15 +153,7 @@
       "id": "COSC 3340",
       "name": "Introduction to Automata and Computability",
       "credits": 3,
-      "prerequisites": ["COSC 3336"],
-      "requirement_type": "Major Core",
-      "level": 3000
-    },
-    {
-      "id": "COSC 3336",
-      "name": "Computing Structures",
-      "credits": 3,
-      "prerequisites": ["COSC 2436"],
+      "prerequisites": ["COSC 2436", "MATH 2305"],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -166,7 +161,7 @@
       "id": "COSC 3360",
       "name": "Operating Systems",
       "credits": 3,
-      "prerequisites": ["COSC 2436"],
+      "prerequisites": ["COSC 2436", "COSC 2425"],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -198,7 +193,7 @@
       "id": "COSC 4354",
       "name": "Software Development Practices",
       "credits": 3,
-      "prerequisites": ["COSC 3320"],
+      "prerequisites": ["COSC 4353"],
       "requirement_type": "Major Core",
       "level": 4000
     },
@@ -206,7 +201,7 @@
       "id": "COSC 4355",
       "name": "Introduction to Ubiquitous Computing",
       "credits": 3,
-      "prerequisites": ["COSC 3320"],
+      "prerequisites": ["COSC 4353"],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -214,7 +209,7 @@
       "id": "COSC 4364",
       "name": "Numerical Methods",
       "credits": 3,
-      "prerequisites": ["COSC 3320"],
+      "prerequisites": ["MATH 2318", "MATH 3339", "COSC 2436"],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -222,7 +217,7 @@
       "id": "COSC 4368",
       "name": "Artificial Intelligence Programming",
       "credits": 3,
-      "prerequisites": ["COSC 3320"],
+      "prerequisites": ["COSC 2436"],
       "requirement_type": "Major Electives",
       "level": 4000
     },
@@ -230,7 +225,7 @@
       "id": "COSC 4370",
       "name": "Interactive Computer Graphics",
       "credits": 3,
-      "prerequisites": ["COSC 3320"],
+      "prerequisites": ["MATH 2318", "COSC 2436"],
       "requirement_type": "Major Electives",
       "level": 4000
     }

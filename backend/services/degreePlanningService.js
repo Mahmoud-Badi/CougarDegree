@@ -248,7 +248,7 @@ ${currentCourses && currentCourses.length > 0 ? JSON.stringify(currentCourses) :
 1. Generate EXACTLY 8 semesters
 2. Each semester must have 12-15 credit hours
 3. Maximum 5 courses per semester
-4. Include prerequisite courses before advanced courses
+4. Put each course's "prerequisites" in an earlier semester, never the same one. A list inside "prerequisites" means any one of those courses is enough. Put its "corequisites" in the same semester or an earlier one
 5. Balance difficulty across semesters
 6. Include science courses (Physics/Chemistry) in semesters 2-4
 7. Do NOT include any courses from the completed list
@@ -368,8 +368,9 @@ Generate the complete 8-semester plan now:`;
     
     // Helper to check if prerequisites are satisfied
     const prerequisitesSatisfied = (course) => {
-      if (!course.prerequisites || course.prerequisites.length === 0) return true;
-      return course.prerequisites.every(prereq => usedCourseIds.has(prereq));
+      const needed = [...(course.prerequisites || []), ...(course.corequisites || [])];
+      // a list inside prerequisites means any one of those courses is enough
+      return needed.every(prereq => [].concat(prereq).some(id => usedCourseIds.has(id)));
     };
     
     // Helper to check if we can add more courses

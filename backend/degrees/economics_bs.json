@@ -116,9 +116,7 @@
       "id": "MATH 3339",
       "name": "Statistics for the Sciences",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3338"
-      ],
+      "prerequisites": ["MATH 2414"],
       "requirement_type": "Major Prerequisites",
       "level": 3000
     },

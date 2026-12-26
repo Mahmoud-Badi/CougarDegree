@@ -53,3 +53,42 @@ test('ignores a prerequisite that the degree data does not include', () => {
 test('reports a plan with no semesters', () => {
   expect(validateDegreePlan({}, degreeCourses)).toEqual(['The plan has no semesters']);
 });
+
+describe('courses with a choice of prerequisites', () => {
+  // a list inside prerequisites means any one of those courses
+  const courses = [
+    { id: 'MATH 3339', prerequisites: [] },
+    { id: 'MATH 3349', prerequisites: [] },
+    { id: 'MATH 4322', prerequisites: [['MATH 3339', 'MATH 3349']] }
+  ];
+
+  test('accepts any one of them', () => {
+    expect(validateDegreePlan(plan([['MATH 3349', 3]], [['MATH 4322', 3]]), courses)).toEqual([]);
+  });
+
+  test('finds when none of them comes first', () => {
+    expect(validateDegreePlan(plan([['MATH 4322', 3]], [['MATH 3339', 3]]), courses))
+      .toEqual(['MATH 4322 is in Semester 1 but needs MATH 3339 or MATH 3349 in an earlier semester']);
+  });
+});
+
+describe('corequisites', () => {
+  const courses = [
+    { id: 'MATH 2413', prerequisites: [] },
+    { id: 'COSC 1437', prerequisites: [], corequisites: ['MATH 2413'] }
+  ];
+
+  test('can be in the same semester, in any order', () => {
+    expect(validateDegreePlan(plan([['COSC 1437', 4], ['MATH 2413', 4]]), courses)).toEqual([]);
+  });
+
+  test('can be in an earlier semester or already completed', () => {
+    expect(validateDegreePlan(plan([['MATH 2413', 4]], [['COSC 1437', 4]]), courses)).toEqual([]);
+    expect(validateDegreePlan(plan([['COSC 1437', 4]]), courses, ['MATH 2413'])).toEqual([]);
+  });
+
+  test('cannot be in a later semester', () => {
+    expect(validateDegreePlan(plan([['COSC 1437', 4]], [['MATH 2413', 4]]), courses))
+      .toEqual(['COSC 1437 is in Semester 1 but needs MATH 2413 in the same or an earlier semester']);
+  });
+});

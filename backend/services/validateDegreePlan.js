@@ -7,12 +7,21 @@ function validateDegreePlan(plan, degreeCourses, completedCourses = []) {
 
   const normalize = (code) => String(code).trim().toUpperCase();
   const completed = new Set(completedCourses.map(normalize));
-  const prerequisites = new Map(degreeCourses.map(c => [normalize(c.id), c.prerequisites || []]));
+  const degree = new Map(degreeCourses.map(c => [normalize(c.id), c]));
   const earlier = new Map(); // course code -> name of the semester it was first listed in
   const problems = [];
 
+  // "needed" is one course code, or a list where any one of the courses is enough.
+  // Courses the degree data does not list are skipped, the planner cannot schedule them.
+  const isMissing = (needed, isTaken) => {
+    const options = [].concat(needed);
+    return options.some(id => degree.has(id)) && !options.some(id => completed.has(id) || isTaken(id));
+  };
+  const listOptions = (needed) => [].concat(needed).filter(id => degree.has(id)).join(' or ');
+
   for (const { semesterName, courses = [] } of plan.semesters) {
     const thisSemester = new Set();
+    const sameSemester = new Set(courses.map(c => normalize(c.code)));
 
     for (const course of courses) {
       const code = normalize(course.code);
@@ -27,10 +36,15 @@ function validateDegreePlan(plan, degreeCourses, completedCourses = []) {
       }
       thisSemester.add(code);
 
-      for (const needed of prerequisites.get(code) || []) {
-        // skip prerequisites the degree data does not list, the planner cannot schedule them
-        if (prerequisites.has(needed) && !completed.has(needed) && !earlier.has(needed)) {
-          problems.push(`${code} is in ${semesterName} but needs ${needed} in an earlier semester`);
+      const { prerequisites = [], corequisites = [] } = degree.get(code) || {};
+      for (const needed of prerequisites) {
+        if (isMissing(needed, id => earlier.has(id))) {
+          problems.push(`${code} is in ${semesterName} but needs ${listOptions(needed)} in an earlier semester`);
+        }
+      }
+      for (const needed of corequisites) {
+        if (isMissing(needed, id => earlier.has(id) || sameSemester.has(id))) {
+          problems.push(`${code} is in ${semesterName} but needs ${listOptions(needed)} in the same or an earlier semester`);
         }
       }
     }

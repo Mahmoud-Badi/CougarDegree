@@ -100,9 +100,8 @@
       "id": "MATH 2318",
       "name": "Linear Algebra",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2413"
-      ],
+      "prerequisites": [],
+      "corequisites": ["MATH 2414"],
       "requirement_type": "Major Prerequisites",
       "level": 2000
     },
@@ -186,9 +185,7 @@
       "id": "MATH 3338",
       "name": "Probability",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2415"
-      ],
+      "prerequisites": ["MATH 2414"],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -196,9 +193,7 @@
       "id": "MATH 3363",
       "name": "Differential Equations",
       "credits": 3,
-      "prerequisites": [
-        "MATH 2415"
-      ],
+      "prerequisites": ["MATH 2415", ["MATH 3321", "MATH 3331"]],
       "requirement_type": "Major Core",
       "level": 3000
     },
@@ -257,9 +252,7 @@
       "id": "MATH 3339",
       "name": "Statistics for the Sciences",
       "credits": 3,
-      "prerequisites": [
-        "MATH 3338"
-      ],
+      "prerequisites": ["MATH 2414"],
       "requirement_type": "Major Electives",
       "level": 3000
     },

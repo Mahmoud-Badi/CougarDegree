@@ -30,3 +30,4 @@ Thumbs.db
 
 # Saved UH catalog pages (UH content, kept local)
 backend/rag/raw/
+backend/rag/chunks.json

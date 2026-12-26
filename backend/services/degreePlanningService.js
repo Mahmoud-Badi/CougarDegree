@@ -4,7 +4,8 @@ const path = require('path');
 require('dotenv').config();
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 class DegreePlanningService {
   constructor() {
@@ -126,7 +127,7 @@ class DegreePlanningService {
       return await this.callGeminiAPI(degreeData, currentCourses, startSemester);
       
     } catch (error) {
-      console.error('Error in generateDegreePlan:', error);
+      console.error('Error in generateDegreePlan:', error.message); // the full axios error contains the API key
       throw new Error(`Failed to generate degree plan: ${error.message}`);
     }
   }
@@ -148,15 +149,13 @@ class DegreePlanningService {
             }]
           }],
           generationConfig: {
-            temperature: 0.7,
-            topK: 40,
-            topP: 0.95,
             maxOutputTokens: 8192,
           }
         },
         {
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'x-goog-api-key': GEMINI_API_KEY
           },
           timeout: 120000 // 2 minute timeout
         }
@@ -185,7 +184,7 @@ class DegreePlanningService {
         degreePlan: degreePlan,
         metadata: {
           generatedAt: new Date().toISOString(),
-          aiProvider: 'Google Gemini 2.5 Flash',
+          aiProvider: 'Google Gemini 3.5 Flash-Lite',
           major: degreeData.major,
           totalSemesters: 8
         }

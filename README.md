@@ -7,7 +7,7 @@ CougarDegree is a full-stack web application that leverages Google Gemini AI to 
 ## ✨ Features
 
 - **48+ Degree Programs** - Support for majors across all UH colleges
-- **AI-Powered Planning** - Google Gemini 2.5 Flash generates optimized course sequences
+- **AI-Powered Planning** - Google Gemini 3.5 Flash-Lite generates optimized course sequences
 - **Smart Course Distribution** - Balanced semesters with 12-15 credits, max 5 courses each
 - **Progress Tracking** - Visual indicators for completed courses
 - **Prerequisite Management** - Ensures courses are taken in the correct order
@@ -92,7 +92,7 @@ CougarDegree is a full-stack web application that leverages Google Gemini AI to 
 
 **Backend:**
 - Node.js with Express.js
-- Google Gemini 2.5 Flash API
+- Google Gemini 3.5 Flash-Lite API
 - JSON-based course data storage
 - CORS & Helmet for security
 - Rate limiting

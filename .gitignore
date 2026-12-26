@@ -27,3 +27,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 .cache/
+
+# Saved UH catalog pages (UH content, kept local)
+backend/rag/raw/

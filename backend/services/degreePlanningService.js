@@ -1,6 +1,7 @@
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
+const validateDegreePlan = require('./validateDegreePlan');
 require('dotenv').config();
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -123,8 +124,28 @@ class DegreePlanningService {
         throw new Error(`No degree data found for ${major}`);
       }
 
-      // call Gemini API to generate the degree plan
-      return await this.callGeminiAPI(degreeData, currentCourses, startSemester);
+      const prompt = this.buildGeminiPrompt(degreeData, currentCourses, startSemester);
+      const check = (result) => validateDegreePlan(result.degreePlan, degreeData.courses, currentCourses);
+
+      let result = await this.callGeminiAPI(degreeData, prompt);
+      let warnings = check(result);
+
+      // if the plan breaks a rule, show Gemini its mistakes and let it try once more
+      if (warnings.length > 0) {
+        console.log(`Plan has ${warnings.length} problems, retrying once:`, warnings);
+        try {
+          const retry = await this.callGeminiAPI(degreeData, this.buildRetryPrompt(prompt, result.degreePlan, warnings));
+          const retryWarnings = check(retry);
+          if (retryWarnings.length < warnings.length) {
+            result = retry;
+            warnings = retryWarnings;
+          }
+        } catch (retryError) {
+          console.error('Retry failed, keeping the first plan:', retryError.message);
+        }
+      }
+
+      return { ...result, warnings };
       
     } catch (error) {
       console.error('Error in generateDegreePlan:', error.message); // the full axios error contains the API key
@@ -133,12 +154,9 @@ class DegreePlanningService {
   }
 
   // call Gemini API to generate degree plan
-  async callGeminiAPI(degreeData, currentCourses, startSemester) {
+  async callGeminiAPI(degreeData, prompt) {
     try {
       console.log('Calling Gemini API...');
-      
-      // build the prompt
-      const prompt = this.buildGeminiPrompt(degreeData, currentCourses, startSemester);
       
       const response = await axios.post(
         GEMINI_URL,
@@ -150,6 +168,7 @@ class DegreePlanningService {
           }],
           generationConfig: {
             maxOutputTokens: 8192,
+            responseMimeType: 'application/json' // JSON mode, so the reply always parses
           }
         },
         {
@@ -169,17 +188,13 @@ class DegreePlanningService {
 
       console.log('Received response from Gemini');
       
-      // extract JSON from response (remove markdown code blocks if present)
-      let jsonText = aiText.trim();
-      if (jsonText.startsWith('```json')) {
-        jsonText = jsonText.replace(/```json\n?/g, '').replace(/```\n?$/g, '');
-      } else if (jsonText.startsWith('```')) {
-        jsonText = jsonText.replace(/```\n?/g, '');
+      const degreePlan = JSON.parse(aiText);
+
+      // add up credits in code, the model often gets the sum wrong
+      for (const semester of degreePlan.semesters || []) {
+        semester.totalCredits = (semester.courses || []).reduce((sum, c) => sum + Number(c.credits), 0);
       }
-      
-      // Parse the JSON response
-      const degreePlan = JSON.parse(jsonText);
-      
+
       return {
         degreePlan: degreePlan,
         metadata: {
@@ -194,6 +209,19 @@ class DegreePlanningService {
       console.error('❌ Gemini API error:', error.message);
       throw error;
     }
+  }
+
+  // ask Gemini to fix the specific problems found in its first plan
+  buildRetryPrompt(prompt, degreePlan, problems) {
+    return `${prompt}
+
+**YOUR PREVIOUS PLAN:**
+${JSON.stringify(degreePlan)}
+
+**PROBLEMS TO FIX:**
+${problems.map(p => `- ${p}`).join('\n')}
+
+Return the complete corrected plan in the same JSON format.`;
   }
 
   // build prompt for Gemini API

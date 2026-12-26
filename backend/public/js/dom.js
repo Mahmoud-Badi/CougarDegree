@@ -32,5 +32,6 @@ export async function api(path, body) {
 export function transition(change) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!document.startViewTransition || still) return change();
-  document.startViewTransition(change);
+  // a newer transition cancels this one, which is fine: the change itself still happens
+  document.startViewTransition(change).ready.catch(() => {});
 }

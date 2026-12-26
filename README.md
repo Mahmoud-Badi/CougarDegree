@@ -2,6 +2,8 @@
 
 **AI-powered degree planning tool for University of Houston students**
 
+**Try it: [cougar-degree.vercel.app](https://cougar-degree.vercel.app/)**
+
 CougarDegree is a full-stack web application that leverages Google Gemini AI to help UH students plan their academic journey. By analyzing real UH course data from cougargrades.io, it generates personalized 8-semester degree plans that respect prerequisites, credit requirements, and graduation timelines.
 
 ## ✨ Features

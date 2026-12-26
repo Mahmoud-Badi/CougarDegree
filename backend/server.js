@@ -62,7 +62,7 @@ app.post('/api/degree-plan', async (req, res) => {
       credits: credits || 120,
       preferences: preferences || {},
       currentCourses: currentCourses || [],
-      startSemester: startSemester || 'Fall 2025'
+      startSemester: startSemester || 'Fall 2026'
     });
 
     res.json({
@@ -89,6 +89,20 @@ app.get('/api/majors', (req, res) => {
     success: true,
     data: majors
   });
+});
+
+// The CS and math courses of the CS degree, for the prerequisite map
+app.get('/api/map', (req, res) => {
+  const { courses } = degreePlanningService.loadDegreeData('B.S. in Computer Science');
+  res.json({ success: true, data: courses.filter(c => /^(COSC|MATH) /.test(c.id)) });
+});
+
+// The approved courses for every UH core area
+app.get('/api/core', (req, res) => {
+  const areas = Object.entries(degreePlanningService.coreAreas).map(([id, { courses }]) => [
+    id, courses.map(({ code, title }) => ({ code, title }))
+  ]);
+  res.json({ success: true, data: Object.fromEntries(areas) });
 });
 
 // Answer a question from the UH catalog, with links to the sections used

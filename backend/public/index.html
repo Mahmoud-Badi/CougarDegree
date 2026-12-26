@@ -1,148 +1,95 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CougarDegree - UH Degree Planner</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CougarDegree: plan your University of Houston degree</title>
+  <meta name="description" content="See which UH courses you can take next, ask questions about the catalog, and build a semester plan that reaches the credits you need.">
+  <meta name="theme-color" content="#c8102e">
+  <link rel="icon" href="assets/paw.png">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="nav-container">
-            <div class="nav-logo">
-                <img src="assets/CougarDegreeLogo.png" alt="CougarDegree Logo" class="logo">
-                <span class="logo-text">CougarDegree</span>
-            </div>
-            <div class="nav-menu">
-                <a href="#" class="nav-link">Home</a>
-                <a href="#ask" class="nav-link">Ask the Catalog</a>
-                <a href="#" class="nav-link">About</a>
-                <a href="#" class="nav-link">Contact</a>
-                <button class="nav-login-btn">Login</button>
-            </div>
-        </div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="#main"><img src="assets/paw.png" alt="" width="36" height="36">CougarDegree</a>
+    <nav aria-label="Main">
+      <a href="#ask">Ask the catalog</a>
+      <a href="#plan">Plan my degree</a>
     </nav>
+  </header>
 
-    <section class="hero-section">
-        <div class="hero-container">
-            <h1 class="hero-title">Degree Planning</h1>
-            <p class="hero-description">
-                Visualize your entire University of Houston academic journey. 
-                CougarDegree helps you plan, track, and optimize your degree timeline for success.
-            </p>
-            <button class="get-started-btn">Get Started</button>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title">Know what you can take next.</h1>
+      <p class="hero-lead">This is the computer science degree, drawn as prerequisites. Select the courses you've passed and see what opens up.</p>
+
+      <div class="map" id="map" role="group" aria-label="Computer science prerequisite map"></div>
+
+      <div class="map-foot">
+        <p id="mapStatus" aria-live="polite"></p>
+        <div class="map-actions">
+          <button type="button" class="button-quiet" id="mapClear" hidden>Clear</button>
+          <button type="button" class="button-light" id="mapUse" hidden>Plan the rest of my degree</button>
         </div>
+      </div>
     </section>
 
-    <section class="ask-section" id="ask">
-        <div class="ask-container">
-            <h2>Ask the Catalog</h2>
-            <p class="ask-intro">Computer science and math questions, answered from the 2026-2027 UH undergraduate catalog.</p>
-            <form id="askForm" class="ask-form">
-                <label for="askQuestion" class="ask-label">Your question</label>
-                <div class="ask-row">
-                    <input type="text" id="askQuestion" maxlength="500" required placeholder="What do I need before COSC 3380?">
-                    <button type="submit" id="askButton" class="ask-button">Ask</button>
-                </div>
-            </form>
-            <div class="ask-examples">
-                <button type="button" class="ask-example">Can I take COSC 3360 before 3320?</button>
-                <button type="button" class="ask-example">What counts toward the math minor?</button>
-                <button type="button" class="ask-example">Which courses require COSC 3360?</button>
-            </div>
-            <div id="askResult" class="ask-result" aria-live="polite"></div>
-            <p class="ask-note">AI answers can be wrong. Check the linked source and your advisor before you register.</p>
-        </div>
+    <section class="ask" id="ask" aria-labelledby="ask-title">
+      <div class="ask-side">
+        <h2 id="ask-title">Ask the catalog</h2>
+        <p>Answers come only from the 2026-2027 UH undergraduate catalog, with a link to the section used. It covers computer science and math.</p>
+      </div>
+      <div class="ask-main">
+        <form id="askForm">
+          <label for="askQuestion">Your question</label>
+          <div class="ask-field">
+            <input id="askQuestion" maxlength="500" required autocomplete="off" placeholder="What do I need before COSC 3380?">
+            <button type="submit" class="button" id="askButton">Ask</button>
+          </div>
+        </form>
+        <ul class="examples" aria-label="Example questions">
+          <li><button type="button">Can I take COSC 3360 before 3320?</button></li>
+          <li><button type="button">What counts toward the math minor?</button></li>
+          <li><button type="button">Which courses require COSC 3360?</button></li>
+        </ul>
+        <div id="askResult" class="answer" aria-live="polite"></div>
+      </div>
     </section>
 
-    <section class="input-section">
-        <div class="input-container">
-            <h2>Let's Plan Your Degree</h2>
-            <form id="degreeForm" class="degree-form">
-                <div class="form-group">
-                    <label for="major">Major</label>
-                    <select id="major" name="major" required>
-                        <option value="">Select your major</option>
-                        <option value="cs">Bachelor of Science in Computer Science</option>
-                        <option value="engineering">Bachelor of Science in Engineering</option>
-                        <option value="business">Bachelor of Business Administration</option>
-                        <option value="biology">Bachelor of Science in Biology</option>
-                        <option value="psychology">Bachelor of Science in Psychology</option>
-                        <option value="nursing">Bachelor of Science in Nursing</option>
-                        <option value="education">Bachelor of Science in Education</option>
-                        <option value="architecture">Bachelor of Architecture</option>
-                        <option value="pharmacy">Bachelor of Science in Pharmacy</option>
-                        <option value="social-work">Bachelor of Social Work</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="startSemester">Start Semester</label>
-                    <select id="startSemester" name="startSemester" required>
-                        <option value="">Select start semester</option>
-                        <option value="Fall 2024">Fall 2024</option>
-                        <option value="Spring 2025">Spring 2025</option>
-                        <option value="Fall 2025">Fall 2025</option>
-                        <option value="Spring 2026">Spring 2026</option>
-                        <option value="Fall 2026">Fall 2026</option>
-                        <option value="Spring 2027">Spring 2027</option>
-                        <option value="Fall 2027">Fall 2027</option>
-                        <option value="Spring 2028">Spring 2028</option>
-                        <option value="Fall 2028">Fall 2028</option>
-                        <option value="Spring 2029">Spring 2029</option>
-                        <option value="Fall 2029">Fall 2029</option>
-                        <option value="Spring 2030">Spring 2030</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="classesTaken">Classes Taken So Far</label>
-                    <textarea 
-                        id="classesTaken" 
-                        name="classesTaken" 
-                        placeholder="Enter course codes separated by commas (e.g., ENGL 1301, MATH 2413, HIST 1301)"
-                        rows="4"
-                    ></textarea>
-                    <small class="help-text">Enter course codes separated by commas. Leave empty if you're just starting.</small>
-                </div>
-
-                <button type="submit" class="generate-btn">Generate Degree Plan</button>
-            </form>
-        </div>
+    <section class="plan" id="plan" aria-labelledby="plan-title">
+      <h2 id="plan-title">Plan my degree</h2>
+      <form id="planForm" class="sentence">
+        <p>
+          <label for="major">I'm studying</label>
+          <select id="major" required><option value="">choose a major</option></select>
+        </p>
+        <p>
+          <label for="start">My next semester is</label>
+          <select id="start" required></select>
+        </p>
+        <p>
+          <label for="passed">I've already passed</label>
+          <textarea id="passed" rows="1" placeholder="nothing yet, or MATH 2413, ENGL 1301" aria-describedby="passedError" spellcheck="false"></textarea>
+        </p>
+        <p class="field-error" id="passedError" role="alert"></p>
+        <button type="submit" class="button button-big" id="planButton">Build my plan</button>
+      </form>
+      <div id="planResult" class="result" aria-live="polite" tabindex="-1"></div>
     </section>
+  </main>
 
-    <section id="resultsSection" class="results-section" style="display: none;">
-        <div class="results-container">
-            <h2>Your Personalized Degree Plan</h2>
-            
-            <div class="plan-overview">
-                <div class="progress-card">
-                    <div class="progress-header">
-                        <h3>Degree Progress</h3>
-                        <div class="progress-percentage" id="progressPercentage">0%</div>
-                    </div>
-                    <div class="progress-bar-container">
-                        <div class="progress-bar">
-                            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
-                        </div>
-                        <div class="progress-text" id="progressText">0 of 120 credits completed</div>
-                    </div>
-                </div>
-            </div>
+  <footer class="foot">
+    <p>CougarDegree is a student project, not an official University of Houston site. Plans and answers are made with AI and can be wrong, so check them with your advisor before you register.</p>
+    <a href="https://github.com/Mahmoud-Badi/CougarDegree">Source code on GitHub</a>
+  </footer>
 
-            <div class="degree-plan" id="degreePlan">
-            </div>
-            <button id="editPlanBtn" class="edit-btn">Edit Plan</button>
-        </div>
-    </section>
-
-        <footer class="footer">
-            <p>&copy; 2024 CougarDegree. Built for University of Houston students.</p>
-            <p>Powered by CougarGrades data and Google Gemini AI</p>
-        </footer>
-    </div>
-
-    <script src="script.js"></script>
+  <dialog id="coreDialog" class="core-dialog" aria-labelledby="coreTitle">
+    <form method="dialog"><h3 id="coreTitle"></h3><button class="button-quiet">Close</button></form>
+    <ul id="coreList"></ul>
+  </dialog>
 </body>
 </html>

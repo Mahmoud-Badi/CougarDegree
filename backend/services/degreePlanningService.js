@@ -1,18 +1,47 @@
-const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 const validateDegreePlan = require('./validateDegreePlan');
+const repairPlan = require('./repairPlan');
+const { generateJson } = require('../rag/gemini');
+const {
+  normalizeCode, completedCredits, missingCore, semestersNeeded, semesterNames,
+  findCourseProblems, fillCredits, sumCredits, allCourses, isRequired
+} = require('./planCredits');
 require('dotenv').config();
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const PLAN_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    semesters: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { courses: { type: 'ARRAY', items: { type: 'STRING' } } },
+        required: ['courses']
+      }
+    }
+  },
+  required: ['semesters']
+};
+
+// A course from the degree data, in the format the website uses
+const toPlanCourse = (course) => ({
+  code: course.id,
+  name: course.name,
+  credits: course.credits,
+  type: course.requirement_type,
+  prerequisites: course.prerequisites,
+  corequisites: course.corequisites || []
+});
 
 class DegreePlanningService {
   constructor() {
     this.degreesPath = path.join(__dirname, '..', 'degrees');
     // load all available degree files dynamically
     this.majorMapping = this.loadAllDegreeFiles();
+    // the UH core areas, each with its hours and approved courses
+    this.coreAreas = JSON.parse(fs.readFileSync(path.join(this.degreesPath, 'uh_core.json'), 'utf8')).UH_Core_Requirements;
     // load UH core courses
     this.uhCoreCourses = this.loadUHCoreCourses();
     console.log(`Loaded ${Object.keys(this.majorMapping).length} degree programs`);
@@ -124,17 +153,39 @@ class DegreePlanningService {
         throw new Error(`No degree data found for ${major}`);
       }
 
-      const prompt = this.buildGeminiPrompt(degreeData, currentCourses, startSemester);
-      const check = (result) => validateDegreePlan(result.degreePlan, degreeData.courses, currentCourses);
+      const core = this.coreAreas;
+      const completed = [...new Set((currentCourses || []).map(normalizeCode).filter(Boolean))];
+      const creditsDone = completedCredits(completed, degreeData.courses);
+      const creditsLeft = Math.max(0, degreeData.total_credit_hours - creditsDone);
+      const semesterCount = semestersNeeded(degreeData.courses, completed, creditsLeft);
+      const names = semesterNames(startSemester || 'Fall 2026', semesterCount);
 
-      let result = await this.callGeminiAPI(degreeData, prompt);
+      // leave room for the core courses that this degree's own list does not cover
+      const required = degreeData.courses.filter(isRequired).map(c => c.id);
+      const coreGap = 3 * missingCore([...completed, ...required], core).length;
+
+      const creditLimit = creditsLeft - coreGap;
+
+      const prompt = this.buildGeminiPrompt(degreeData, completed, names, creditLimit);
+      const check = (result) => [
+        ...validateDegreePlan(result.degreePlan, degreeData.courses, completed),
+        ...findCourseProblems(result.degreePlan, degreeData.courses, completed)
+      ];
+
+      const generate = async (text) => {
+        const reply = await this.callGeminiAPI(degreeData, text, names);
+        repairPlan(reply.degreePlan, degreeData.courses, { completed, creditLimit, toCourse: toPlanCourse });
+        return reply;
+      };
+
+      let result = await generate(prompt);
       let warnings = check(result);
 
       // if the plan breaks a rule, show Gemini its mistakes and let it try once more
       if (warnings.length > 0) {
         console.log(`Plan has ${warnings.length} problems, retrying once:`, warnings);
         try {
-          const retry = await this.callGeminiAPI(degreeData, this.buildRetryPrompt(prompt, result.degreePlan, warnings));
+          const retry = await generate(this.buildRetryPrompt(prompt, result.degreePlan, warnings));
           const retryWarnings = check(retry);
           if (retryWarnings.length < warnings.length) {
             result = retry;
@@ -145,6 +196,18 @@ class DegreePlanningService {
         }
       }
 
+      fillCredits(result.degreePlan, { core, completed, creditsLeft });
+      const planned = sumCredits(allCourses(result.degreePlan));
+      if (planned < creditsLeft) {
+        warnings.push(`This plan is ${creditsLeft - planned} credits short of the ${degreeData.total_credit_hours} you need`);
+      }
+
+      for (const semester of result.degreePlan.semesters) {
+        if (semester.totalCredits > 18) warnings.push(`${semester.semesterName} has ${semester.totalCredits} credits, which is a heavy load`);
+      }
+
+      result.degreePlan.totalCredits = degreeData.total_credit_hours;
+      result.credits = { required: degreeData.total_credit_hours, completed: creditsDone, planned };
       return { ...result, warnings };
       
     } catch (error) {
@@ -154,46 +217,26 @@ class DegreePlanningService {
   }
 
   // call Gemini API to generate degree plan
-  async callGeminiAPI(degreeData, prompt) {
+  async callGeminiAPI(degreeData, prompt, names) {
     try {
       console.log('Calling Gemini API...');
       
-      const response = await axios.post(
-        GEMINI_URL,
-        {
-          contents: [{
-            parts: [{
-              text: prompt
-            }]
-          }],
-          generationConfig: {
-            maxOutputTokens: 8192,
-            responseMimeType: 'application/json' // JSON mode, so the reply always parses
-          }
-        },
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': GEMINI_API_KEY
-          },
-          timeout: 120000 // 2 minute timeout
-        }
-      );
+      const reply = await generateJson({ model: GEMINI_MODEL, prompt, schema: PLAN_SCHEMA });
 
-      // parse the response
-      const aiText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!aiText) {
-        throw new Error('No response from Gemini API');
-      }
-
-      console.log('Received response from Gemini');
-      
-      const degreePlan = JSON.parse(aiText);
-
-      // add up credits in code, the model often gets the sum wrong
-      for (const semester of degreePlan.semesters || []) {
-        semester.totalCredits = (semester.courses || []).reduce((sum, c) => sum + Number(c.credits), 0);
-      }
+      // The model only decides the order. Names, credits and prerequisites come from our data.
+      const known = new Map(degreeData.courses.map(c => [c.id, c]));
+      const semesters = reply.semesters.slice(0, names.length);
+      const degreePlan = {
+        major: degreeData.major,
+        semesters: names.map((semesterName, i) => ({
+          semester: i + 1,
+          semesterName,
+          courses: (semesters[i]?.courses || []).map(normalizeCode).map(code => {
+            const course = known.get(code);
+            return course ? toPlanCourse(course) : { code, credits: 0 }; // invented courses are dropped later
+          })
+        }))
+      };
 
       return {
         degreePlan: degreePlan,
@@ -201,7 +244,7 @@ class DegreePlanningService {
           generatedAt: new Date().toISOString(),
           aiProvider: 'Google Gemini 3.5 Flash-Lite',
           major: degreeData.major,
-          totalSemesters: 8
+          totalSemesters: names.length
         }
       };
       
@@ -216,7 +259,7 @@ class DegreePlanningService {
     return `${prompt}
 
 **YOUR PREVIOUS PLAN:**
-${JSON.stringify(degreePlan)}
+${JSON.stringify({ semesters: degreePlan.semesters.map(s => ({ courses: s.courses.map(c => c.code) })) })}
 
 **PROBLEMS TO FIX:**
 ${problems.map(p => `- ${p}`).join('\n')}
@@ -225,60 +268,29 @@ Return the complete corrected plan in the same JSON format.`;
   }
 
   // build prompt for Gemini API
-  buildGeminiPrompt(degreeData, currentCourses, startSemester) {
-    const scienceCourses = this.uhCoreCourses?.science || [];
-    
-    const prompt = `You are a University of Houston academic advisor AI. Generate an 8-semester degree plan for a student.
+  buildGeminiPrompt(degreeData, completed, names, creditLimit) {
+    const listed = sumCredits(degreeData.courses.filter(c => !completed.includes(c.id)));
+    const perSemester = Math.ceil(Math.min(listed, creditLimit) / names.length);
 
-**DEGREE INFORMATION:**
-- Major: ${degreeData.major}
-- Total Credits Required: ${degreeData.total_credit_hours}
-- Start Semester: ${startSemester || 'Fall 2025'}
+    return `You are arranging a University of Houston student's remaining courses into semesters.
 
-**AVAILABLE COURSES:**
-${JSON.stringify(degreeData.courses, null, 2)}
+MAJOR: ${degreeData.major}
+SEMESTERS, IN ORDER: ${names.join(', ')}
+ALREADY COMPLETED: ${completed.join(', ') || 'none'}
 
-**SCIENCE COURSES (from UH Core):**
-${JSON.stringify(scienceCourses, null, 2)}
+COURSES:
+${JSON.stringify(degreeData.courses.filter(c => !completed.includes(c.id)))}
 
-**COMPLETED COURSES:**
-${currentCourses && currentCourses.length > 0 ? JSON.stringify(currentCourses) : 'None'}
+RULES:
+1. Use only course ids from COURSES. Never use a course twice.
+2. Include every course whose requirement_type does not contain "Elective" or "Sequence".
+3. Then add electives until the total is as close to ${creditLimit} credits as possible, without going over. Other core courses and free electives are added later, so do not make up courses to fill space.
+4. Put each course's "prerequisites" in an earlier semester, never the same one. A list inside "prerequisites" means any one of those courses is enough. Put its "corequisites" in the same semester or an earlier one.
+5. Spread courses evenly: about ${perSemester} credits per semester, never more than 16 credits or 5 courses. No semester may be empty.
+6. Mix core courses with major courses, and put lower level courses first.
 
-**REQUIREMENTS:**
-1. Generate EXACTLY 8 semesters
-2. Each semester must have 12-15 credit hours
-3. Maximum 5 courses per semester
-4. Put each course's "prerequisites" in an earlier semester, never the same one. A list inside "prerequisites" means any one of those courses is enough. Put its "corequisites" in the same semester or an earlier one
-5. Balance difficulty across semesters
-6. Include science courses (Physics/Chemistry) in semesters 2-4
-7. Do NOT include any courses from the completed list
-8. Generate semester names starting from "${startSemester || 'Fall 2025'}" (alternating Fall/Spring)
-
-**OUTPUT FORMAT (STRICT JSON):**
-{
-  "major": "${degreeData.major}",
-  "totalCredits": ${degreeData.total_credit_hours},
-  "semesters": [
-    {
-      "semester": 1,
-      "semesterName": "Fall 2025",
-      "totalCredits": 15,
-      "courses": [
-        {
-          "code": "ENGL 1301",
-          "name": "First Year Writing I",
-          "credits": 3,
-          "type": "Core",
-          "prerequisites": []
-        }
-      ]
-    }
-  ]
-}
-
-Generate the complete 8-semester plan now:`;
-    
-    return prompt;
+Return exactly ${names.length} semesters, in order, as JSON:
+{"semesters": [{"courses": ["ENGL 1301", "MATH 2413"]}]}`;
   }
 
   // generate a template-based degree plan (working solution)

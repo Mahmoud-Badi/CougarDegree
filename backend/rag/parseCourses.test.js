@@ -1,4 +1,4 @@
-const parseCourses = require('./parseCourses');
+const { parseCourses, findCourseIds } = require('./parseCourses');
 
 // a small made-up page with the same HTML shape as a saved UH course listing
 const html = `<table>
@@ -35,4 +35,9 @@ test('links to the course page when its id is known, otherwise to a search for t
   expect(b.url).toBe('https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=555');
   const params = new URL(a.url).searchParams;
   expect([params.get('filter[27]'), params.get('filter[29]')]).toEqual(['COSC', '9001']);
+});
+
+test('also reads course ids from the links on program pages', () => {
+  const link = `<a aria-label="View course details for MATH 9100&nbsp;-&nbsp; Test" onclick="showCourse('63', '777',this)">x</a>`;
+  expect(findCourseIds(link)).toEqual({ 'MATH 9100': '777' });
 });

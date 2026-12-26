@@ -1,22 +1,25 @@
 const cheerio = require('cheerio');
+const { CATALOG_YEAR, clean, courseCodesIn } = require('./text');
 
 const CATALOG_ID = '63'; // 2026-2027 Undergraduate Catalog
-const CATALOG_YEAR = '2026-2027';
 const BASE_URL = 'https://publications.uh.edu';
-const COURSE_CODE = /\b[A-Z]{3,4} \d{4}\b/g;
+
+// A course listing does not give each course's own id, but links to that course do.
+// Returns { 'COSC 3360': '341040', ... } for every course linked from the page.
+function findCourseIds(html) {
+  const $ = cheerio.load(html);
+  const ids = {};
+  $('a[aria-label^="View course details for"]').each((_, link) => {
+    const [code] = courseCodesIn(clean($(link).attr('aria-label')));
+    const id = ($(link).attr('onclick') || '').match(/coid=(\d+)|showCourse\('\d+', '(\d+)'/);
+    if (code && id) ids[code] = id[1] || id[2];
+  });
+  return ids;
+}
 
 // Turns a saved UH course listing page into chunks, one per course.
-function parseCourses(html) {
+function parseCourses(html, courseIds = findCourseIds(html)) {
   const $ = cheerio.load(html);
-
-  // The page does not give a course's own id, but links from other courses do
-  const courseIds = {};
-  $('a[aria-label^="View course details for"]').each((_, link) => {
-    const code = $(link).attr('aria-label').replace('View course details for', '').trim();
-    const id = ($(link).attr('onclick') || '').match(/coid=(\d+)/);
-    if (id) courseIds[code] = id[1];
-  });
-
   $('br, hr, h3').after('\n'); // keep line breaks, .text() drops tags
 
   const chunks = [];
@@ -25,7 +28,7 @@ function parseCourses(html) {
     if (!courseCode) return;
 
     const content = clean($(heading).parent().text());
-    const mentions = [...new Set(content.match(COURSE_CODE))].filter(code => code !== courseCode);
+    const mentions = courseCodesIn(content).filter(code => code !== courseCode);
 
     chunks.push({
       id: `course-${courseCode.replace(' ', '-').toLowerCase()}`,
@@ -39,15 +42,6 @@ function parseCourses(html) {
     });
   });
   return chunks;
-}
-
-// Collapse spaces, remove spaces before punctuation, and drop empty lines
-function clean(text) {
-  return text
-    .split('\n')
-    .map(line => line.replace(/\s+/g, ' ').replace(/ ([,;.])/g, '$1').trim())
-    .filter(Boolean)
-    .join('\n');
 }
 
 function courseUrl(courseCode, courseId) {
@@ -70,4 +64,4 @@ function courseUrl(courseCode, courseId) {
   return `${BASE_URL}/content.php?${params}`;
 }
 
-module.exports = parseCourses;
+module.exports = { parseCourses, findCourseIds };

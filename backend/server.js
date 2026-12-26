@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const degreePlanningService = require('./services/degreePlanningService');
+const searchCatalog = require('./rag/searchCatalog');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -81,6 +82,21 @@ app.get('/api/majors', (req, res) => {
     success: true,
     data: majors
   });
+});
+
+// Find the catalog sections closest to a question
+app.post('/api/catalog/search', async (req, res) => {
+  const { question } = req.body;
+  if (typeof question !== 'string' || !question.trim() || question.length > 500) {
+    return res.status(400).json({ success: false, error: 'Question must be 1 to 500 characters' });
+  }
+
+  try {
+    res.json({ success: true, data: await searchCatalog(question.trim()) });
+  } catch (error) {
+    console.error('Catalog search failed:', error.message);
+    res.status(500).json({ success: false, error: 'Catalog search failed' });
+  }
 });
 
 // Error handling middleware

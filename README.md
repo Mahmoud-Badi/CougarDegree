@@ -1,128 +1,145 @@
 # CougarDegree
 
-A degree planner for University of Houston students. Live at [cougar-degree.vercel.app](https://cougar-degree.vercel.app/).
+A degree planner for University of Houston students, covering 152 degree maps. Live at [cougar-degree.vercel.app](https://cougar-degree.vercel.app/). Free, no account.
 
-![The computer science prerequisite map with six courses marked as passed](docs/map.jpg)
+![The computer science map with 34 credits marked as passed and arrows to the courses that open next](docs/map.jpg)
 
-It does three things:
-
-- **Prerequisite map.** Mark the computer science courses you have passed and see which ones you can take next.
-- **Ask the catalog.** Ask a computer science or math question and get an answer from the 2026-2027 UH undergraduate catalog, with links to the sections it came from. If the catalog doesn't cover it, the answer is "I don't know".
-- **Degree plan.** Pick one of 49 programs and list what you have passed. You get a semester plan that covers the credits you have left.
+- **Map.** See a degree as a map of prerequisites. Mark what you have passed, or paste your transcript, and see what you can take next.
+- **Plan.** Lay out the semesters you have left, with your own start term, credit limit and summer choice. Share it as a link or print it.
+- **Switch.** Compare how many of your credits would count toward each of the other degrees.
+- **Courses.** Look up a course to see what it needs and what it opens.
+- **Ask the catalog.** Ask a question and get an answer with links to the catalog sections it came from, or "I don't know" when the catalog doesn't say.
 
 This started as a hackathon project in 2025. It is not an official UH site, so check any plan with an advisor.
 
+## Where the data comes from
+
+| Data | Source | Year |
+|---|---|---|
+| 152 degree maps | The [UHin4 academic maps](https://www.uh.edu/retention-graduation-initiatives/uhin4/maps/), read from UH's PDFs | 2026-2027 |
+| 4,045 courses | [cougargrades/publicdata](https://github.com/cougargrades/publicdata), a public copy of the undergraduate catalog | 2024-2025 |
+| 118 COSC and MATH courses | Catalog pages saved by hand | 2026-2027 |
+| 37 courses | Named on a map but missing from both catalogs, so they have no prerequisites here | |
+
+The importer in [`importer/`](importer) turns the PDFs into data and checks its own work:
+
+- It adds up the credits on every map and compares them with the total UH printed. 145 of 152 match. The other 7 are listed in the importer with the arithmetic slip in UH's PDF that explains each one.
+- It compares prerequisites with the order UH prints the courses in. 3,398 of 3,443 links agree. The other 45 are relaxed (same semester allowed, or not enforced), so the planner never contradicts UH's own map.
+- Rows the reader could not handle are typed in by hand in [`corrections.py`](importer/corrections.py), next to the map and semester they belong to.
+
 ## How the planner works
 
-A language model is good at arranging courses and bad at following every rule, so it only does the arranging. Code does the rest:
+There is no AI in the planner. The same courses always give the same plan.
 
-1. Gemini gets the courses you still need and returns course codes grouped by semester. Names, credits and prerequisites come from the files in `backend/degrees`.
-2. The code removes repeated or invented courses, adds required ones that were left out, and moves any course that comes before its prerequisites.
-3. If problems remain, Gemini sees the list and gets one more try.
-4. The code adds the missing UH core areas and then free electives until the plan reaches the degree's credit total.
-5. Anything still wrong is shown on the page as a warning.
+1. Each map becomes a graph. A prerequisite is a list of groups, and you need one course from every group. Some are fine to take in the same semester.
+2. If UH's own semester order still fits, the plan keeps it.
+3. If not, it packs your remaining courses in many different orders, putting long prerequisite chains first, keeps the plan with the fewest semesters, then evens out the credits.
 
-Step 4 exists because most of the degree files list only 39 to 83 of about 120 credits. Before it was added, plans came out short.
+The tests build plans for all 152 degrees from 1,824 generated starting points and check every one: no course before its prerequisites, no semester over the limit, nothing missing and nothing repeated.
+
+Finding the shortest plan is a hard scheduling problem, so this one is not always the shortest. On 1,216 generated cases, about 1 in 10 came out one semester longer than a simple lower bound, and none came out more than one longer.
 
 ## How Ask the catalog works
 
 ```mermaid
-flowchart TD
-    subgraph Setup["Once per catalog year"]
-        A[Saved catalog pages] --> B[Split into one chunk<br/>per course or program section]
-        B --> C[Gemini embeddings]
-        C --> D[(Neon Postgres with pgvector)]
-    end
-    subgraph Live["Every question"]
-        E[Question] --> F[Find course codes in it]
-        F --> G[Similarity search,<br/>filtered by course code]
-        D --> G
-        G --> H{Close enough match?}
-        H -- No --> I["I don't know"]
-        H -- Yes --> J[Gemini answers from those chunks]
-        J -- Not in the chunks --> I
-        J --> K[Answer with catalog links]
-    end
+flowchart LR
+    Q[Question] --> C[Find course codes in it]
+    C --> S[Search 4,336 passages<br/>by meaning and by words]
+    S --> M{Anything relevant?}
+    M -- No --> N["I don't know"]
+    M -- Yes --> G[Gemini answers<br/>from those passages]
+    G -- Not in them --> N
+    G --> A[Answer with catalog links]
 ```
 
-The course code filter matters because embeddings see "COSC 3360" and "COSC 3320" as nearly the same text. When a question names a course, only sections that mention that course are searched.
+Passages live in Neon Postgres with pgvector. Two details matter most:
 
-The model returns source numbers, not links. The server looks up the real link for each number, so a link can't be made up.
+- **Course codes are matched exactly.** Embeddings see "COSC 3360" and "COSC 3320" as nearly the same text, so a question that names a course only searches passages that mention it.
+- **The model never writes links.** It returns source numbers and the server looks up the link, so a link can't be made up.
 
-The index has 139 sections: COSC and MATH courses, the computer science, math and data science minors, and the computer science and math B.S. degrees.
+If Gemini is down or over its quota, search falls back to words only, and the page shows the matching sections without a written answer.
 
 ### Evaluation
 
-The test has 25 questions: 20 that the catalog answers and 5 that it doesn't.
+25 questions, 20 that the catalog answers and 5 that it doesn't:
 
-| | Vector search only | With course code filter |
-|---|---|---|
-| Found at least one needed section | 20/20 | 20/20 |
-| Found every needed section | 17/20 | 20/20 |
-| Correct answers | 21/25 | 24/25 |
-| Said "I don't know" when it should | 5/5 | 5/5 |
+| | Vectors only | Vectors and course codes | Words only |
+|---|---|---|---|
+| Passages indexed | 139 (COSC and MATH) | 139 (COSC and MATH) | 4,336 (all subjects) |
+| Found every needed section | 17/20 | 20/20 | 17/20 |
+| Correct answers | 21/25 | 24/25 | 20/25 |
+| Said "I don't know" when it should | 5/5 | 5/5 | 5/5 |
 
-The filter helps most with questions like "Which courses require COSC 3360?", where plain vector search missed some of the courses.
+How to read this:
 
-Read these numbers with care:
+- The first two columns are from the earlier version of this project, which covered two subjects. The last is the current site with vectors turned off, which is its fallback. The full setup has not been measured on all subjects yet, because the free embedding quota is 1,000 passages a day and loading is still in progress.
+- It is a small test. One question is worth 4 points, each version ran once, and scores move by a question or two between runs.
+- The 20 answerable questions are all about computer science and math, so it says little about other subjects.
+- Claude helped write the questions and expected answers from the catalog text. A second Gemini model graded the answers.
+- One question changed for the last column. "What are the requirements for the biology BS?" used to be unanswerable. The site covers biology now, so a question about the MBA replaced it.
 
-- It is a small test. One question is worth 4 points, and each version ran once.
-- Claude helped write the questions and expected answers from the catalog text. A second Gemini model graded the answers, and Claude read through the grades.
-- The filter was built before the test. "Vector search only" is the same code with the filter turned off.
-- Two expected answers were loosened after a trial run because they asked for details the question didn't. Both columns use the same final answers.
-- The second column also returns more sections when a course is named. That did not change the score, but it helps with long lists. For "Which courses require COSC 2436?" the answer went from 2 of 18 courses to 17 of 18.
+Questions, answers and grades are in [`backend/scripts/eval`](backend/scripts/eval).
 
-The questions, answers and grades are in [`backend/rag/eval`](backend/rag/eval).
+## Stack
+
+Next.js 16 (App Router, React Compiler), React 19, TypeScript, Motion, Neon Postgres with pgvector, Gemini, Vitest, Vercel. The importer is Python with pdfplumber. Styling is plain CSS. Major and course pages are built ahead of time as static HTML.
 
 ## Run it locally
 
-You need Node.js 22 or newer, a [Gemini API key](https://aistudio.google.com/apikey) and a [Neon](https://neon.com) Postgres database. The map and the planner work without the database.
+You need Node.js 22 or newer.
 
 ```bash
 git clone https://github.com/Mahmoud-Badi/CougarDegree.git
 cd CougarDegree/backend
 npm install
-cp .env.example .env
+npm run dev
 ```
 
-Put your keys in `.env`, run `npm start`, and open http://localhost:3001.
-
-UH's catalog text is not in this repo. To fill the database, save the catalog pages from your browser as HTML into `backend/rag/raw`, then run:
+Open http://localhost:3001. The maps and the planner need no keys. Ask the catalog needs a [Gemini API key](https://aistudio.google.com/apikey) and a [Neon](https://neon.com) database: copy `.env.example` to `.env` and fill it in.
 
 ```bash
-npm run rag:chunk
-npm run rag:load
+npm test              # unit tests, no keys needed
+npm run eval -- name  # the 25 questions, uses Gemini quota
 ```
 
-### Tests
+### Rebuild the data
 
 ```bash
-npm test
-npm run rag:eval -- my-run
+cd importer
+pip install -r requirements.txt
+sh fetch.sh           # downloads the PDFs and the course data
+python build.py       # writes backend/public/data
+cd ../backend
+npm run catalog:load  # fills the database, continues where it stopped
 ```
 
-`npm test` runs the unit tests and needs no keys. `rag:eval` runs the 25 questions and uses your Gemini quota.
+UH's catalog text is not in this repo. The 2026-2027 COSC and MATH courses come from catalog pages saved from a browser into `importer/raw/saved-pages` and read with `npm run catalog:chunk`.
 
 ### Deploy
 
-The live site runs on Vercel. Import the repo, set the root directory to `backend`, and add `GEMINI_API_KEY` and `DATABASE_URL` (the pooled Neon URL). The build runs the unit tests, so a failing test stops the deploy.
+Import the repo in Vercel, set the root directory to `backend`, and add `GEMINI_API_KEY` and `DATABASE_URL`. The build runs the tests first, so a failing test stops the deploy.
 
-## Project layout
+## Layout
 
 ```
+importer/              PDFs and catalog to JSON, with checks
 backend/
-  server.js      Express server and API routes
-  public/        The website: plain HTML, CSS and JavaScript, no build step
-  services/      Degree planner, plan repair, credit math and rule checks
-  degrees/       One JSON file per degree
-  rag/           Catalog parsing, search and answers
-  rag/eval/      Test questions, eval script and results
+  app/                 Pages, share images and the API route
+  components/          The map, the planner and search
+  lib/                 Graph, planner, transcript matching
+  lib/catalog/         Search and answers
+  public/data/         Generated data
+  scripts/             Database loading and the evaluation
 ```
 
 ## Known limits
 
-- Only the computer science and math prerequisites were checked against the 2026-2027 catalog. The other programs still use the hackathon data.
-- Some course codes in the Math Data Science, Math Finance and Math Biology files don't match their titles.
-- The planner doesn't check rules about advanced hours, grades or residency.
-- Plans use fall and spring semesters only.
-- The site uses Gemini's free tier, so it can be slow or hit a daily limit.
+- Outside COSC and MATH, prerequisites are from 2024-2025. Some will have changed.
+- It does not check grades, GPA, residency, advanced hours, transfer rules, admission to a college, or which semester a class runs.
+- Maps are for students starting in 2026-2027. Earlier students may follow an older catalog.
+- UH publishes no UHin4 map for some degrees, such as the Bachelor of Architecture, so they are missing here.
+- Ask the catalog uses free quotas and allows 20 questions an hour per visitor.
+
+## Credits
+
+Course data from [CougarGrades](https://cougargrades.io). The typeface is [Archivo](https://github.com/Omnibus-Type/Archivo), under the [SIL Open Font License](backend/app/archivo-LICENSE.txt).

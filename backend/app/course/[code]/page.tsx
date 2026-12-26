@@ -1,0 +1,61 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { CourseMap } from '@/components/CourseMap';
+import { CourseSearch } from '@/components/CourseSearch';
+import { CORE_AREAS, coursesNeeding, coursesOnMaps, majorsWith } from '@/lib/courseInfo';
+import { courses } from '@/lib/data';
+import { codeFromUrl, courseUrl, fullName, plural } from '@/lib/names';
+
+// Courses on a degree map are built ahead of time, the others when someone first opens them
+export const generateStaticParams = () => coursesOnMaps.map(code => ({ code: courseUrl(code).split('/').at(-1)! }));
+
+export async function generateMetadata({ params }: PageProps<'/course/[code]'>): Promise<Metadata> {
+  const code = codeFromUrl((await params).code);
+  const course = courses[code];
+  if (!course) return { title: 'Course not found' };
+  const title = `${code} ${course.title}: prerequisites at UH`;
+  const description = `${code} at the University of Houston: ${plural(course.credits, 'credit')}, what you need before it, the courses it opens and the majors that ask for it.`;
+  return { title, description, alternates: { canonical: courseUrl(code) }, openGraph: { title, description } };
+}
+
+export default async function CoursePage({ params }: PageProps<'/course/[code]'>) {
+  const code = codeFromUrl((await params).code);
+  const course = courses[code];
+  if (!course) notFound();
+
+  const entry = (other: string, note?: string) => ({ code: other, title: courses[other]?.title ?? '', note });
+  const needs = (course.needs ?? []).map(group => group.filter(x => courses[x.replace('~', '')])
+    .map(x => entry(x.replace('~', ''), x.endsWith('~') ? 'same semester is fine' : undefined))).filter(group => group.length > 0);
+  const opens = coursesNeeding(code).map(other => entry(other));
+  const majors = majorsWith(code);
+
+  return (
+    <>
+      <section className="course-head">
+        {course.title !== code && <p>{code}</p>}
+        <h1>{course.title}</h1>
+        <p>{plural(course.credits, 'credit')}{course.core && `. Core: ${course.core.map(area => CORE_AREAS[area]).join(', ')}`}</p>
+      </section>
+      <CourseMap course={entry(code)} needs={needs} opens={opens} />
+      <section className="course-facts">
+        <div>
+          <h2>What UH says</h2>
+          <dl>
+            <dt>Prerequisites</dt><dd>{course.prerequisites ?? (course.year === 'map' ? 'I have no catalog text for this course yet.' : 'None listed.')}</dd>
+            {course.corequisites && <><dt>Corequisites</dt><dd>{course.corequisites}</dd></>}
+            <dt>Source</dt><dd>{course.year === 'map' ? 'Named on a 2026-2027 degree map' : `${course.year} undergraduate catalog`}</dd>
+          </dl>
+          <a href={`https://cougargrades.io/c/${encodeURIComponent(code)}`}>Past grades and instructors on CougarGrades</a>
+        </div>
+        <div>
+          <h2>{majors.length === 0 ? 'Not named on any degree map' : `On ${plural(majors.length, 'degree map')}`}</h2>
+          {majors.length === 0
+            ? <p>It can still count as an elective, a core course or part of a minor.</p>
+            : <ul>{majors.map(d => <li key={d.id}><Link href={`/major/${d.id}`} prefetch={false}>{fullName(d)}</Link></li>)}</ul>}
+        </div>
+      </section>
+      <section className="lookup small"><h2>Next course</h2><div><CourseSearch hideLabel /></div></section>
+    </>
+  );
+}

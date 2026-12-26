@@ -1,0 +1,54 @@
+import { ViewTransition } from 'react';
+import Link from 'next/link';
+import { CourseSearch } from '@/components/CourseSearch';
+import { Hero } from '@/components/Hero';
+import { courses, degrees } from '@/lib/data';
+import type { Major } from '@/lib/majors';
+import { shapeOf } from '@/lib/shapes';
+
+const TOUR = ['computer-science-bs', 'nursing-bs', 'mechanical-engineering-bs', 'accounting-bba', 'biology-bs', 'psychology-bs', 'interior-architecture-bs', 'civil-engineering-bs'];
+
+const majors: Major[] = degrees.map(({ id, degree, major, track, college, credits }) => ({ id, degree, major, track, college, credits }));
+const colleges = [...Map.groupBy(majors, m => m.college)].sort(([a], [b]) => a.localeCompare(b));
+
+export default function Home() {
+  const tour = TOUR.flatMap(id => {
+    const degree = degrees.find(d => d.id === id);
+    return degree ? [{ id, shape: shapeOf(degree, courses) }] : [];
+  });
+  return (
+    <>
+      <Hero majors={majors} tour={tour} />
+
+      <section className="majors" id="majors" aria-labelledby="majors-title">
+        <h2 id="majors-title">Every degree map</h2>
+        <p className="lead">All {degrees.length} four-year maps UH published for 2026-2027.</p>
+        {colleges.map(([college, list]) => (
+          <div className="college" key={college}>
+            <h3>{college}</h3>
+            <ul>
+              {list.map(m => (
+                <li key={m.id}>
+                  <Link href={`/major/${m.id}`} prefetch={false}>
+                    <ViewTransition name={`major-${m.id}`} share="morph" default="none"><span className="major-name">{m.major}</span></ViewTransition>
+                    <span className="major-degree">{m.degree}</span>
+                    {m.track && <span className="major-track">{m.track}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section className="lookup" id="courses" aria-labelledby="courses-title">
+        <h2 id="courses-title">Look up any course</h2>
+        <div>
+          <CourseSearch hideLabel />
+          <p>{Object.keys(courses).length.toLocaleString('en-US')} undergraduate courses, each with what you need first, what it opens and which majors ask for it.</p>
+          <p>Have a question in your own words? <Link href="/ask">Ask the catalog</Link>.</p>
+        </div>
+      </section>
+    </>
+  );
+}

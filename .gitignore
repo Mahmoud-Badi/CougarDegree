@@ -28,6 +28,12 @@ Thumbs.db
 *.tmp
 .cache/
 
-# Saved UH catalog pages (UH content, kept local)
-backend/rag/raw/
-backend/rag/chunks.json
+# UH pages, maps and the course dataset used by the importer (UH content, kept local)
+importer/raw/
+__pycache__/
+.venv/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo

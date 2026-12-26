@@ -1,0 +1,806 @@
+{
+  "summary": {
+    "name": "words-only",
+    "date": "2026-12-26T20:04:02.370Z",
+    "foundAllSources": "17/20",
+    "correctAnswers": "20/25",
+    "correctRefusals": "5/5"
+  },
+  "results": [
+    {
+      "question": "Can I take COSC 3360 before COSC 3320?",
+      "expected": "Yes. COSC 3360 requires a C- or better in COSC 2436 and COSC 2425 (for COSC majors and minors). COSC 3320 is not a prerequisite.",
+      "sources": [
+        "course-cosc-3360"
+      ],
+      "answered": true,
+      "answer": "Yes, you can take COSC 3360 before COSC 3320 as COSC 3320 is not a prerequisite for COSC 3360.",
+      "citations": [
+        {
+          "code": "COSC 3360",
+          "section": "Course Descriptions: COSC 3360",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=341040"
+        },
+        {
+          "code": "COSC 3320",
+          "section": "Course Descriptions: COSC 3320",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=341030"
+        }
+      ],
+      "retrieved": [
+        "course-cosc-3360",
+        "course-cosc-3320",
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "course-cosc-4353",
+        "course-cosc-4351",
+        "course-cosc-3371",
+        "course-cosc-4311",
+        "course-cosc-4321",
+        "course-cosc-4331",
+        "map-computer-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer identifies the correct prerequisite requirements and notes that COSC 3320 is not a prerequisite."
+    },
+    {
+      "question": "What counts toward the math minor?",
+      "expected": "At least 18 semester hours of math, at least 9 of them advanced (3000-4000 level), and at least 3 of those at the 4000 level. No special problems or selected topics courses.",
+      "sources": [
+        "program-mathematics-minor-overview"
+      ],
+      "answered": false,
+      "answer": "I don't know. I couldn't find that in the UH catalog pages I have.",
+      "citations": [],
+      "retrieved": [
+        "course-math-1100",
+        "program-computer-science-minor-overview",
+        "map-liberal-studies-bs",
+        "program-data-science-minor-note-s",
+        "map-mathematics-bs",
+        "map-mathematics-ba",
+        "course-math-1324",
+        "map-liberal-studies-ba",
+        "program-computer-science-minor-note-s",
+        "program-data-science-minor-overview"
+      ],
+      "foundAll": false,
+      "correct": false,
+      "reason": "Answered or refused when it should not have"
+    },
+    {
+      "question": "What are the prerequisites for COSC 2436?",
+      "expected": "A C- or better in COSC 1437 and MATH 2305, plus credit for or concurrent enrollment in MATH 2414 with a C- or better.",
+      "sources": [
+        "course-cosc-2436"
+      ],
+      "answered": true,
+      "answer": "The prerequisites for COSC 2436 are a grade of C- or better in COSC 1437 and MATH 2305. Additionally, students must have concurrent enrollment in or credit for MATH 2414 with a grade of C- or better.",
+      "citations": [
+        {
+          "code": "COSC 2436",
+          "section": "Course Descriptions: COSC 2436",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=343580"
+        }
+      ],
+      "retrieved": [
+        "course-cosc-2436",
+        "course-cosc-3320",
+        "course-cosc-3337",
+        "course-cosc-3340",
+        "course-cosc-3360",
+        "course-cosc-3380",
+        "course-cosc-4315",
+        "course-cosc-4332",
+        "course-cosc-4336",
+        "course-cosc-4348",
+        "course-cosc-4351",
+        "course-cosc-4358",
+        "course-cosc-4364",
+        "course-cosc-4368",
+        "course-cosc-4370",
+        "course-cosc-4372",
+        "course-cosc-4377",
+        "course-cosc-4390",
+        "course-cosc-4393",
+        "course-idns-2136",
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "program-computer-science-minor-requirements",
+        "map-computer-engineering-bs",
+        "map-computer-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer accurately lists all required prerequisites, including the concurrent enrollment condition."
+    },
+    {
+      "question": "What do I need before taking the operating systems class?",
+      "expected": "For COSC 3360, COSC majors and minors need a C- or better in COSC 2436 and COSC 2425. (CpE majors need COSC 2436 and ECE 5367.)",
+      "sources": [
+        "course-cosc-3360"
+      ],
+      "answered": true,
+      "answer": "The prerequisite depends on which operating systems course you take. CEA 3311 requires completion of all prerequisites with a C- or higher, while ELET 4300 requires ELET 3425, and COSC 3360 requires a grade of C- or better in specific courses based on your major.",
+      "citations": [
+        {
+          "code": "CEA 3311",
+          "section": "CEA 3311 Operating Systems for Engineers",
+          "year": "2024-2025",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=52&coid=272434"
+        },
+        {
+          "code": "ELET 4300",
+          "section": "ELET 4300 Unix Operating System",
+          "year": "2024-2025",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=52&coid=268994"
+        },
+        {
+          "code": "COSC 3360",
+          "section": "Course Descriptions: COSC 3360",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=341040"
+        }
+      ],
+      "retrieved": [
+        "course-cis-4355",
+        "course-cea-3311",
+        "course-elet-4300",
+        "course-cosc-3360",
+        "course-syse-4330",
+        "course-syse-3301",
+        "course-syse-3340",
+        "map-computer-information-systems-bs",
+        "course-navy-2302",
+        "course-elet-3425"
+      ],
+      "foundAll": true,
+      "correct": false,
+      "reason": "The answer failed to mention the specific prerequisites for COSC 3360 (COSC 2436 and COSC 2425) or the requirements for CpE majors."
+    },
+    {
+      "question": "Which courses require COSC 3360 as a prerequisite?",
+      "expected": "COSC 3371, COSC 4311 and COSC 4331. All three must be listed.",
+      "sources": [
+        "course-cosc-3371",
+        "course-cosc-4311",
+        "course-cosc-4331"
+      ],
+      "answered": true,
+      "answer": "The courses that require COSC 3360 as a prerequisite are COSC 3371, COSC 4311, and COSC 4331. Each of these requires a grade of C- or better in COSC 3360.",
+      "citations": [
+        {
+          "code": "COSC 3371",
+          "section": "Course Descriptions: COSC 3371",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=341055"
+        },
+        {
+          "code": "COSC 4311",
+          "section": "Course Descriptions: COSC 4311",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4311&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        },
+        {
+          "code": "COSC 4331",
+          "section": "Course Descriptions: COSC 4331",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4331&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        }
+      ],
+      "retrieved": [
+        "course-cosc-3360",
+        "course-cosc-3371",
+        "course-cosc-4311",
+        "course-cosc-4331",
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "map-computer-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly lists the three courses requiring COSC 3360."
+    },
+    {
+      "question": "Which courses can I take once I finish COSC 4353?",
+      "expected": "COSC 4324, COSC 4354 and COSC 4355. All three must be listed.",
+      "sources": [
+        "course-cosc-4324",
+        "course-cosc-4354",
+        "course-cosc-4355"
+      ],
+      "answered": true,
+      "answer": "After completing COSC 4353 with a grade of C- or better, you are eligible to enroll in COSC 4324, COSC 4354, and COSC 4355.",
+      "citations": [
+        {
+          "code": "COSC 4324",
+          "section": "Course Descriptions: COSC 4324",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4324&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        },
+        {
+          "code": "COSC 4354",
+          "section": "Course Descriptions: COSC 4354",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4354&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        },
+        {
+          "code": "COSC 4355",
+          "section": "Course Descriptions: COSC 4355",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4355&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        }
+      ],
+      "retrieved": [
+        "course-cosc-4353",
+        "course-cosc-4324",
+        "course-cosc-4354",
+        "course-cosc-4355",
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "map-computer-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly lists the three courses that follow COSC 4353."
+    },
+    {
+      "question": "Which courses list COSC 3337 as a prerequisite?",
+      "expected": "COSC 4336, COSC 4337 and COSC 4394 (for COSC 4394 it is one of several options). All three must be listed.",
+      "sources": [
+        "course-cosc-4336",
+        "course-cosc-4337",
+        "course-cosc-4394"
+      ],
+      "answered": true,
+      "answer": "The courses that list COSC 3337 as a prerequisite are COSC 4336, COSC 4337, and COSC 4394.",
+      "citations": [
+        {
+          "code": "COSC 4336",
+          "section": "Course Descriptions: COSC 4336",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4336&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        },
+        {
+          "code": "COSC 4337",
+          "section": "Course Descriptions: COSC 4337",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=344347"
+        },
+        {
+          "code": "COSC 4394",
+          "section": "Course Descriptions: COSC 4394",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4394&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        }
+      ],
+      "retrieved": [
+        "course-cosc-3337",
+        "course-cosc-4336",
+        "course-cosc-4337",
+        "course-cosc-4394",
+        "program-data-science-minor-requirements"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly identifies the courses listing COSC 3337 as a prerequisite."
+    },
+    {
+      "question": "Does COSC 4351 count toward the computer science BS?",
+      "expected": "Yes. It meets the software engineering elective. (Mentioning that COSC 4353 is the other option is fine.)",
+      "sources": [
+        "program-computer-science-b-s-major-requirements-computer-science"
+      ],
+      "answered": true,
+      "answer": "Yes, COSC 4351 is listed as an option under the Software Engineering Elective requirement for the Computer Science B.S. degree.",
+      "citations": [
+        {
+          "code": null,
+          "section": "Computer Science, B.S.: Major Requirements > Computer Science",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_program.php?catoid=63&poid=21983#ComputerScience"
+        }
+      ],
+      "retrieved": [
+        "course-cosc-4351",
+        "course-cosc-4324",
+        "course-cosc-4394",
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "map-computer-engineering-bs",
+        "map-computer-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer confirms COSC 4351 counts as a software engineering elective."
+    },
+    {
+      "question": "How many hours of computer science courses does the CS major need?",
+      "expected": "48 credit hours, 30 of them advanced.",
+      "sources": [
+        "program-computer-science-b-s-major-requirements-computer-science"
+      ],
+      "answered": true,
+      "answer": "The computer science major requires 48.0 credit hours of computer science courses.",
+      "citations": [
+        {
+          "code": null,
+          "section": "Computer Science, B.S.: Major Requirements > Computer Science",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_program.php?catoid=63&poid=21983#ComputerScience"
+        }
+      ],
+      "retrieved": [
+        "program-computer-science-b-s-overview",
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "program-computer-science-minor-requirements",
+        "program-computer-science-minor-overview",
+        "course-cosc-4397",
+        "program-computer-science-b-s-major-requirements-mathematics",
+        "course-cosc-4151",
+        "program-computer-science-minor-note-s",
+        "course-biol-1106",
+        "course-cosc-1336"
+      ],
+      "foundAll": true,
+      "correct": false,
+      "reason": "The answer missed the requirement that 30 of the 48 credit hours must be advanced."
+    },
+    {
+      "question": "Which math courses does the computer science BS require?",
+      "expected": "MATH 2413, MATH 2414, MATH 3339, and one of MATH 2318 or MATH 3321. (Mentioning MATH 2305 as an option in the computer science section is also fine.)",
+      "sources": [
+        "program-computer-science-b-s-major-requirements-mathematics"
+      ],
+      "answered": true,
+      "answer": "The Computer Science B.S. requires MATH 2413 Calculus I, MATH 2414 Calculus II, and MATH 3339 Statistics for the Sciences. Additionally, students must complete either MATH 2318 Linear Algebra or MATH 3321 Engineering Mathematics.",
+      "citations": [
+        {
+          "code": null,
+          "section": "Computer Science, B.S.: Major Requirements > Mathematics",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_program.php?catoid=63&poid=21983#Mathematics"
+        }
+      ],
+      "retrieved": [
+        "program-computer-science-b-s-overview",
+        "program-computer-science-minor-overview",
+        "program-computer-science-minor-requirements",
+        "program-computer-science-minor-note-s",
+        "map-computer-science-bs",
+        "program-computer-science-b-s-major-requirements-mathematics",
+        "map-political-science-bs",
+        "course-cuin-3352",
+        "course-cosc-4397",
+        "map-mathematics-data-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly identifies the required math courses for the BS degree."
+    },
+    {
+      "question": "What classes do I take for the computer science minor?",
+      "expected": "COSC 1336, COSC 1437, COSC 2436, and nine hours of approved 3000- and 4000-level COSC courses.",
+      "sources": [
+        "program-computer-science-minor-requirements"
+      ],
+      "answered": true,
+      "answer": "To minor in computer science, you must complete COSC 1336, COSC 1437, and COSC 2436. Additionally, you must complete nine hours of approved 3000- and 4000-level COSC courses.",
+      "citations": [
+        {
+          "code": null,
+          "section": "Computer Science Minor: Requirements",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_program.php?catoid=63&poid=21996#Requirements"
+        }
+      ],
+      "retrieved": [
+        "program-computer-science-minor-overview",
+        "program-computer-science-b-s-overview",
+        "program-computer-science-minor-requirements",
+        "program-computer-science-minor-note-s",
+        "program-data-science-minor-overview",
+        "program-data-science-minor-note-s",
+        "program-data-science-minor-requirements",
+        "course-cosc-4397",
+        "course-cosc-1410",
+        "map-computer-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly lists the coursework for the CS minor."
+    },
+    {
+      "question": "I'm a CS major. Can I add the data science minor?",
+      "expected": "No. The data science minor is not available to computer science majors.",
+      "sources": [
+        "program-data-science-minor-overview"
+      ],
+      "answered": true,
+      "answer": "No, the Data Science Minor is not available to computer science majors.",
+      "citations": [
+        {
+          "code": null,
+          "section": "Data Science Minor: Overview",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_program.php?catoid=63&poid=22165"
+        }
+      ],
+      "retrieved": [
+        "program-data-science-minor-overview",
+        "program-data-science-minor-note-s",
+        "program-data-science-minor-requirements",
+        "program-computer-science-minor-overview",
+        "course-cosc-3337",
+        "course-cosc-4337",
+        "course-hist-4300",
+        "course-biol-1106",
+        "program-computer-science-minor-requirements",
+        "program-computer-science-minor-note-s"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly states that the minor is unavailable to CS majors."
+    },
+    {
+      "question": "What courses are in the data science minor?",
+      "expected": "COSC 1336, COSC 2306, COSC 3337, COSC 4337, and three hours of approved 3000- or 4000-level courses.",
+      "sources": [
+        "program-data-science-minor-requirements"
+      ],
+      "answered": true,
+      "answer": "The Data Science minor requires COSC 1336, COSC 2306, COSC 3337, COSC 4337, and three hours of approved 3000- or 4000-level courses.",
+      "citations": [
+        {
+          "code": null,
+          "section": "Data Science Minor: Requirements",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_program.php?catoid=63&poid=22165#Requirements"
+        }
+      ],
+      "retrieved": [
+        "program-data-science-minor-overview",
+        "program-data-science-minor-note-s",
+        "program-data-science-minor-requirements",
+        "map-liberal-studies-bs",
+        "program-computer-science-minor-overview",
+        "map-liberal-studies-ba",
+        "map-political-science-bs",
+        "program-computer-science-minor-requirements",
+        "program-computer-science-minor-note-s",
+        "course-cosc-3337"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly lists the courses required for the data science minor."
+    },
+    {
+      "question": "Do I need linear algebra before computer graphics?",
+      "expected": "Yes. COSC 4370 requires a C- or better in MATH 2318 (Linear Algebra). (Mentioning that it also requires COSC 2436 is fine.)",
+      "sources": [
+        "course-cosc-4370"
+      ],
+      "answered": true,
+      "answer": "Yes, you are required to have completed MATH 2318 (Linear Algebra) with a grade of C- or better before taking COSC 4370 (Interactive Computer Graphics).",
+      "citations": [
+        {
+          "code": "MATH 2318",
+          "section": "Course Descriptions: MATH 2318",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=342358"
+        },
+        {
+          "code": "COSC 4370",
+          "section": "Course Descriptions: COSC 4370",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=COSC&filter%5B29%5D=4370&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        }
+      ],
+      "retrieved": [
+        "course-math-4366",
+        "course-math-2318",
+        "course-math-4377",
+        "program-computer-science-b-s-overview",
+        "course-math-2131",
+        "course-math-4378",
+        "course-cosc-4370",
+        "map-graphic-design-bfa",
+        "course-cosc-1300",
+        "course-cnst-1315"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly identifies the linear algebra prerequisite for computer graphics."
+    },
+    {
+      "question": "Can I take Calculus II and Linear Algebra in the same semester?",
+      "expected": "Yes. MATH 2318 allows concurrent enrollment in MATH 2414.",
+      "sources": [
+        "course-math-2318"
+      ],
+      "answered": true,
+      "answer": "Yes, you can take Calculus II and Linear Algebra in the same semester. MATH 2318 requires credit for or concurrent enrollment in MATH 2414.",
+      "citations": [
+        {
+          "code": "MATH 2318",
+          "section": "Course Descriptions: MATH 2318",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=342358"
+        },
+        {
+          "code": "MATH 2414",
+          "section": "Course Descriptions: MATH 2414",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=342353"
+        }
+      ],
+      "retrieved": [
+        "course-idns-1232",
+        "course-math-4378",
+        "course-danc-2204",
+        "course-danc-2214",
+        "course-math-2318",
+        "course-math-4366",
+        "course-idns-2114",
+        "course-math-4377",
+        "course-math-2131",
+        "course-math-2414"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly identifies that the courses can be taken together based on the prerequisite policy."
+    },
+    {
+      "question": "How many credits is Calculus III and what do I need first?",
+      "expected": "MATH 2415 is 4 credit hours and requires MATH 2414.",
+      "sources": [
+        "course-math-2415"
+      ],
+      "answered": true,
+      "answer": "MATH 2415 is 4.0 credit hours. It requires MATH 2414 as a prerequisite.",
+      "citations": [
+        {
+          "code": "MATH 2415",
+          "section": "Course Descriptions: MATH 2415",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=342359"
+        }
+      ],
+      "retrieved": [
+        "course-idns-1233",
+        "course-math-2415",
+        "course-idns-2133",
+        "course-idns-1231",
+        "course-idns-1232",
+        "course-ital-1301",
+        "course-egrp-1140",
+        "course-phil-3321",
+        "course-musi-3364",
+        "course-math-2450"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly identifies the credit hours and the necessary prerequisite."
+    },
+    {
+      "question": "What do I need before the math department's machine learning course?",
+      "expected": "MATH 4322 requires MATH 3339 or MATH 3349. (Also mentioning MATH 4323, which has the same prerequisite, is fine.)",
+      "sources": [
+        "course-math-4322"
+      ],
+      "answered": true,
+      "answer": "To take MATH 4322, you must have credit for either MATH 3339 or MATH 3349.",
+      "citations": [
+        {
+          "code": "MATH 4322",
+          "section": "Course Descriptions: MATH 4322",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/content.php?filter%5B27%5D=MATH&filter%5B29%5D=4322&filter%5Bcourse_type%5D=-1&filter%5B32%5D=1&filter%5Bcpage%5D=1&filter%5Bexact_match%5D=1&cur_cat_oid=63&navoid=24653&expand=1&search_database=Filter"
+        }
+      ],
+      "retrieved": [
+        "course-cea-4341",
+        "course-geol-4378",
+        "course-ece-5311",
+        "course-math-4322",
+        "course-cuin-3350",
+        "map-liberal-studies-bs",
+        "map-sociology-bs",
+        "map-integrated-studies-three-concentration-areas-bs",
+        "map-integrated-studies-two-concentration-areas-bs",
+        "map-anthropology-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer correctly identifies the prerequisites for the specified course."
+    },
+    {
+      "question": "Which class covers word embeddings?",
+      "expected": "COSC 4336, Natural Language Processing.",
+      "sources": [
+        "course-cosc-4336"
+      ],
+      "answered": false,
+      "answer": "I don't know. I couldn't find that in the UH catalog pages I have.",
+      "citations": [],
+      "retrieved": [
+        "course-aas-4310",
+        "course-fren-3331",
+        "course-lass-3150",
+        "course-musi-1220",
+        "course-soc-3351",
+        "course-ece-4437",
+        "course-cosc-4331",
+        "course-elet-3425",
+        "course-cea-4424",
+        "course-wgss-3322"
+      ],
+      "foundAll": false,
+      "correct": false,
+      "reason": "Answered or refused when it should not have"
+    },
+    {
+      "question": "Which courses make up the linear algebra senior sequence for math majors?",
+      "expected": "MATH 4377 and MATH 4378 (Senior Sequence 7). Senior Sequence 6 (MATH 4364 and MATH 4366, Numerical Linear Algebra) may be mentioned too, but MATH 4377 and MATH 4378 must be there.",
+      "sources": [
+        "program-mathematics-b-s-senior-sequence-7"
+      ],
+      "answered": true,
+      "answer": "The provided sources only list MATH 2318 - Linear Algebra and do not identify a specific linear algebra senior sequence for math majors.",
+      "citations": [
+        {
+          "code": "MATH 2318",
+          "section": "Course Descriptions: MATH 2318",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_course_nopop.php?catoid=63&coid=342358"
+        }
+      ],
+      "retrieved": [
+        "course-arts-4363",
+        "course-arts-4370",
+        "course-arts-4371",
+        "course-arts-4372",
+        "course-arts-4373",
+        "course-arts-4374",
+        "course-arts-4375",
+        "course-arts-4364",
+        "course-arts-4365",
+        "course-math-2318"
+      ],
+      "foundAll": false,
+      "correct": false,
+      "reason": "The answer fails to identify the sequence, citing a lack of information instead of providing the required courses."
+    },
+    {
+      "question": "What GPA do I need to apply for the computer science minor?",
+      "expected": "A 2.00 minimum on the most recent 60 hours of college credit, on all MATH courses and on all COSC courses attempted.",
+      "sources": [
+        "program-computer-science-minor-note-s"
+      ],
+      "answered": true,
+      "answer": "To apply for a minor in Computer Science, you must have a minimum cumulative grade point average of 2.00. This requirement applies to your most recent 60 hours of college credit attempted, all MATH courses attempted, and all COSC courses attempted.",
+      "citations": [
+        {
+          "code": null,
+          "section": "Computer Science Minor: Note(s)",
+          "year": "2026-2027",
+          "url": "https://publications.uh.edu/preview_program.php?catoid=63&poid=21996#Notes"
+        }
+      ],
+      "retrieved": [
+        "program-computer-science-minor-overview",
+        "program-computer-science-b-s-overview",
+        "program-computer-science-minor-note-s",
+        "program-computer-science-minor-requirements",
+        "program-data-science-minor-overview",
+        "program-data-science-minor-note-s",
+        "program-data-science-minor-requirements",
+        "course-cosc-4397",
+        "course-cosc-1410",
+        "map-computer-science-bs"
+      ],
+      "foundAll": true,
+      "correct": true,
+      "reason": "The answer accurately describes the GPA requirement across the specified categories."
+    },
+    {
+      "question": "What is COSC 3336 about?",
+      "expected": null,
+      "sources": [],
+      "answered": false,
+      "answer": "I don't know. I couldn't find that in the UH catalog pages I have.",
+      "citations": [],
+      "retrieved": [],
+      "foundAll": null,
+      "correct": true,
+      "reason": "Correctly said \"I don't know\""
+    },
+    {
+      "question": "Who is teaching COSC 3320 next semester?",
+      "expected": null,
+      "sources": [],
+      "answered": false,
+      "answer": "I don't know. I couldn't find that in the UH catalog pages I have.",
+      "citations": [],
+      "retrieved": [
+        "course-cosc-3320",
+        "course-cosc-4321",
+        "course-cosc-4351",
+        "course-cosc-4353",
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "map-computer-science-bs"
+      ],
+      "foundAll": null,
+      "correct": true,
+      "reason": "Correctly said \"I don't know\""
+    },
+    {
+      "question": "Where can I park on campus?",
+      "expected": null,
+      "sources": [],
+      "answered": false,
+      "answer": "I don't know. I couldn't find that in the UH catalog pages I have.",
+      "citations": [],
+      "retrieved": [
+        "course-geol-3332",
+        "course-geol-4355",
+        "course-musi-1000",
+        "map-mechanical-engineering-bs",
+        "course-afsc-3801",
+        "map-geophysics-bs",
+        "course-msci-3491",
+        "map-physics-bs",
+        "course-comd-3301",
+        "map-construction-engineering-bs"
+      ],
+      "foundAll": null,
+      "correct": true,
+      "reason": "Correctly said \"I don't know\""
+    },
+    {
+      "question": "How much is tuition per credit hour?",
+      "expected": null,
+      "sources": [],
+      "answered": false,
+      "answer": "I don't know. I couldn't find that in the UH catalog pages I have.",
+      "citations": [],
+      "retrieved": [
+        "program-computer-science-b-s-major-requirements-computer-science",
+        "program-mathematics-b-s-math-requirements-advanced-requirements-30-hours",
+        "course-fina-4343",
+        "course-comm-4392",
+        "program-computer-science-b-s-major-requirements-mathematics",
+        "program-mathematics-b-s-math-requirements-lower-division-requirements-16-hours",
+        "program-data-science-minor-requirements",
+        "program-mathematics-b-s-senior-sequence-1",
+        "program-computer-science-minor-requirements",
+        "course-germ-1501"
+      ],
+      "foundAll": null,
+      "correct": true,
+      "reason": "Correctly said \"I don't know\""
+    },
+    {
+      "question": "What GMAT score do I need for the MBA?",
+      "expected": null,
+      "sources": [],
+      "answered": false,
+      "answer": "I don't know. I couldn't find that in the UH catalog pages I have.",
+      "citations": [],
+      "retrieved": [
+        "course-genb-5336",
+        "course-busi-4336",
+        "course-fina-4336",
+        "course-engl-1301",
+        "course-bioe-5315",
+        "course-musi-4220",
+        "course-fina-4329",
+        "course-spec-4364",
+        "course-ghl-2350",
+        "course-tech-1325"
+      ],
+      "foundAll": null,
+      "correct": true,
+      "reason": "Correctly said \"I don't know\""
+    }
+  ]
+}

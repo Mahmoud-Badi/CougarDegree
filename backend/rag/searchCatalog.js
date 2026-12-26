@@ -2,10 +2,12 @@ const pool = require('../db');
 const { embedQuestion } = require('./embed');
 const findCourseCodes = require('./findCourseCodes');
 
-// Returns the k chunks that best match the question.
-// If the question names courses, only chunks about or mentioning those courses can match.
-async function searchCatalog(question, { k = 5, useFilter = true } = {}) {
+// Returns the chunks that best match the question: the closest 5, or up to 40 when it names a course.
+// Naming a course limits the search to chunks about or mentioning it, and
+// "which courses need COSC 2436?" has far more than 5 correct matches.
+async function searchCatalog(question, { useFilter = true } = {}) {
   const codes = useFilter ? findCourseCodes(question) : [];
+  const limit = codes.length > 0 ? 40 : 5;
   const vector = JSON.stringify(await embedQuestion(question));
 
   // <=> is cosine distance (0 = same direction), so 1 - distance is similarity
@@ -19,7 +21,7 @@ async function searchCatalog(question, { k = 5, useFilter = true } = {}) {
      ORDER BY COALESCE(course_code = ANY($2), false) DESC,  -- named courses always come first
               embedding <=> $1
      LIMIT $3`,
-    [vector, codes, k]
+    [vector, codes, limit]
   );
   return rows;
 }

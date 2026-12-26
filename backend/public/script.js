@@ -8,7 +8,7 @@ class CougarDegreePlanner {
         this.loadingSpinner = document.getElementById('loadingSpinner');
         
         // backend API configuration
-        this.apiBaseUrl = 'http://localhost:3001/api';
+        this.apiBaseUrl = '/api';
         
         this.initializeEventListeners();
         this.initializeSampleData();
@@ -573,7 +573,70 @@ class CougarDegreePlanner {
     }
 }
 
+// Ask the Catalog: send a question, then show the answer and its sources
+function setUpAskCatalog() {
+    const form = document.getElementById('askForm');
+    const input = document.getElementById('askQuestion');
+    const button = document.getElementById('askButton');
+    const result = document.getElementById('askResult');
+
+    // textContent (never innerHTML) so text from the model cannot run as code
+    const addText = (parent, tag, className, text) => {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        parent.appendChild(element);
+        return element;
+    };
+
+    const show = ({ answer, citations = [] }) => {
+        result.replaceChildren();
+        addText(result, 'p', 'ask-answer', answer);
+        if (citations.length === 0) return;
+
+        addText(result, 'h3', 'ask-sources-title', 'Sources in the UH catalog');
+        const list = addText(result, 'ul', 'ask-sources', '');
+        citations.forEach(({ section, url }) => {
+            const link = addText(addText(list, 'li', '', ''), 'a', '', section);
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+        });
+    };
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const question = input.value.trim();
+        if (!question) return;
+
+        button.disabled = true;
+        show({ answer: 'Searching the catalog...' });
+        try {
+            const response = await fetch('/api/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question })
+            });
+            const body = await response.json();
+            show(body.success ? body.data : { answer: body.error });
+        } catch (error) {
+            console.error('Ask the Catalog error:', error);
+            show({ answer: 'Could not reach the server. Please try again in a minute.' });
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    document.querySelectorAll('.ask-example').forEach(example => {
+        example.addEventListener('click', () => {
+            input.value = example.textContent;
+            form.requestSubmit();
+        });
+    });
+}
+
 // initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     new CougarDegreePlanner();
+    setUpAskCatalog();
 });

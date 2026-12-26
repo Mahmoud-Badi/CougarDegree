@@ -9,7 +9,8 @@
     "test": "jest",
     "rag:chunk": "node rag/chunkCatalog.js",
     "rag:load": "node rag/loadChunks.js",
-    "build": "jest"
+    "build": "jest",
+    "rag:eval": "node rag/eval/runEval.js"
   },
   "keywords": [
     "degree",

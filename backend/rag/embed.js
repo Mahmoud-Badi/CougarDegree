@@ -1,23 +1,19 @@
-const axios = require('axios');
+const { postToGemini } = require('./gemini');
 
-const MODEL = 'models/gemini-embedding-2';
+const MODEL = 'gemini-embedding-2';
 const DIMENSIONS = 768; // must match vector(768) in schema.sql
 const BATCH_SIZE = 50;
 
 // Turns up to 100 texts into vectors, in the same order
 async function embed(texts) {
-  const response = await axios.post(
-    `https://generativelanguage.googleapis.com/v1beta/${MODEL}:batchEmbedContents`,
-    {
-      requests: texts.map(text => ({
-        model: MODEL,
-        content: { parts: [{ text }] },
-        output_dimensionality: DIMENSIONS
-      }))
-    },
-    { headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY }, timeout: 60000 }
-  );
-  return response.data.embeddings.map(e => e.values);
+  const data = await postToGemini(`${MODEL}:batchEmbedContents`, {
+    requests: texts.map(text => ({
+      model: `models/${MODEL}`,
+      content: { parts: [{ text }] },
+      output_dimensionality: DIMENSIONS
+    }))
+  });
+  return data.embeddings.map(e => e.values);
 }
 
 // The free tier allows 100 texts per minute, so wait and retry when we hit that limit
@@ -42,7 +38,7 @@ async function embedDocuments(chunks) {
   return vectors;
 }
 
-// No retry here: a student should get a quick error, not a one minute wait
+// No rate limit retry here: a student should get a quick error, not a one minute wait
 async function embedQuestion(question) {
   const [vector] = await embed([`task: question answering | query: ${question}`]);
   return vector;

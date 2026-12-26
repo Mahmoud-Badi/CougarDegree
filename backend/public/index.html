@@ -16,6 +16,7 @@
             </div>
             <div class="nav-menu">
                 <a href="#" class="nav-link">Home</a>
+                <a href="#ask" class="nav-link">Ask the Catalog</a>
                 <a href="#" class="nav-link">About</a>
                 <a href="#" class="nav-link">Contact</a>
                 <button class="nav-login-btn">Login</button>
@@ -31,6 +32,27 @@
                 CougarDegree helps you plan, track, and optimize your degree timeline for success.
             </p>
             <button class="get-started-btn">Get Started</button>
+        </div>
+    </section>
+
+    <section class="ask-section" id="ask">
+        <div class="ask-container">
+            <h2>Ask the Catalog</h2>
+            <p class="ask-intro">Computer science and math questions, answered from the 2026-2027 UH undergraduate catalog.</p>
+            <form id="askForm" class="ask-form">
+                <label for="askQuestion" class="ask-label">Your question</label>
+                <div class="ask-row">
+                    <input type="text" id="askQuestion" maxlength="500" required placeholder="What do I need before COSC 3380?">
+                    <button type="submit" id="askButton" class="ask-button">Ask</button>
+                </div>
+            </form>
+            <div class="ask-examples">
+                <button type="button" class="ask-example">Can I take COSC 3360 before 3320?</button>
+                <button type="button" class="ask-example">What counts toward the math minor?</button>
+                <button type="button" class="ask-example">Which courses require COSC 3360?</button>
+            </div>
+            <div id="askResult" class="ask-result" aria-live="polite"></div>
+            <p class="ask-note">AI answers can be wrong. Check the linked source and your advisor before you register.</p>
         </div>
     </section>
 

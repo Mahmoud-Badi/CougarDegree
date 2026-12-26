@@ -130,6 +130,144 @@ body {
     box-shadow: 0 8px 20px rgba(229, 62, 62, 0.3);
 }
 
+/* Ask the Catalog */
+.ask-section {
+    background: #f8f9fa;
+    padding: 80px 20px 0;
+    scroll-margin-top: 70px; /* height of the sticky navbar */
+}
+
+.ask-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 50px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.ask-container h2 {
+    font-size: 2.2rem;
+    color: #1a365d; /* uh navy blue */
+    text-align: center;
+}
+
+.ask-intro {
+    color: #666;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.ask-label {
+    display: block;
+    font-weight: 600;
+    color: #1a365d;
+    margin-bottom: 8px;
+}
+
+.ask-row {
+    display: flex;
+    gap: 12px;
+}
+
+.ask-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px;
+    border: 2px solid #e1e8ed;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.ask-row input:focus {
+    outline: none;
+    border-color: #e53e3e; /* uh red */
+    box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.1);
+}
+
+.ask-button {
+    background-color: #e53e3e;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ask-button:hover {
+    background-color: #c53030;
+}
+
+.ask-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.ask-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.ask-example {
+    background: white;
+    color: #1a365d;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ask-example:hover {
+    border-color: #1a365d;
+}
+
+.ask-result:not(:empty) {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid #e1e8ed;
+}
+
+.ask-answer {
+    font-size: 1.1rem;
+}
+
+.ask-sources-title {
+    font-size: 1rem;
+    color: #1a365d;
+    margin-top: 18px;
+}
+
+.ask-sources {
+    list-style: none;
+}
+
+.ask-sources a {
+    color: #c53030;
+}
+
+.ask-note {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+@media (max-width: 600px) {
+    .ask-container {
+        padding: 30px 20px;
+    }
+
+    .ask-row {
+        flex-direction: column;
+    }
+}
+
 /* Input Section */
 .input-section {
     background: #f8f9fa;

@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -5,10 +6,16 @@ const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const degreePlanningService = require('./services/degreePlanningService');
-const searchCatalog = require('./rag/searchCatalog');
+const { answerQuestion } = require('./rag/answerQuestion');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+// The website itself (on Vercel, files in public/ are served by the CDN instead)
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Behind Vercel's proxy, use the visitor's real IP address for rate limiting
+app.set('trust proxy', 1);
 
 // Security middleware
 app.use(helmet());
@@ -84,18 +91,19 @@ app.get('/api/majors', (req, res) => {
   });
 });
 
-// Find the catalog sections closest to a question
-app.post('/api/catalog/search', async (req, res) => {
+// Answer a question from the UH catalog, with links to the sections used
+app.post('/api/ask', async (req, res) => {
   const { question } = req.body;
   if (typeof question !== 'string' || !question.trim() || question.length > 500) {
     return res.status(400).json({ success: false, error: 'Question must be 1 to 500 characters' });
   }
 
   try {
-    res.json({ success: true, data: await searchCatalog(question.trim()) });
+    const { answered, answer, citations } = await answerQuestion(question.trim());
+    res.json({ success: true, data: { answered, answer, citations } });
   } catch (error) {
-    console.error('Catalog search failed:', error.message);
-    res.status(500).json({ success: false, error: 'Catalog search failed' });
+    console.error('Ask the Catalog failed:', error.message);
+    res.status(500).json({ success: false, error: 'Something went wrong. Please try again in a minute.' });
   }
 });
 

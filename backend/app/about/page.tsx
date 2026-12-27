@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { courses, degrees } from '@/lib/data';
+import { courses, degrees, grades } from '@/lib/data';
 import { CATALOG, FEEDBACK, PUBLIC_DATA, REPO, UH_MAPS } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'About and data sources',
-  description: 'Where CougarDegree gets its degree maps and prerequisites, how the planner works and what it does not check.',
+  description: 'Where CougarDegree gets its degree maps, prerequisites and grades, how the planner works and what it does not check.',
   alternates: { canonical: '/about' }
 };
 
@@ -22,13 +22,18 @@ export default function AboutPage() {
         <li><b>{count('2024-2025')} courses</b> and their prerequisites come from the 2024-2025 <a href={CATALOG}>undergraduate catalog</a>, collected by the <a href={PUBLIC_DATA}>CougarGrades public data project</a>.</li>
         <li><b>{count('2026-2027')} COSC and MATH courses</b> come from the 2026-2027 catalog.</li>
         <li><b>{count('map')} courses</b> are on a map but not in the catalog data, so their prerequisites are missing here.</li>
+        <li><b>Past grades for {Object.values(grades).filter(g => g.counts).length.toLocaleString('en-US')} courses</b> come from the records UH releases through public records requests, also collected by <a href={PUBLIC_DATA}>CougarGrades</a>. They run from Fall 2021 to Spring 2026, without summer 2025. A course or professor with fewer than 20 grades is not shown.</li>
       </ul>
 
       <h2>How the planner works</h2>
       <p>It keeps UH&apos;s own semester order when that still fits. When it doesn&apos;t, it tries dozens of orders for your remaining courses, keeps the one that finishes in the fewest semesters under your credit limit, then evens out the load. No AI is involved, and the same courses always give the same plan.</p>
 
+      <h2>What &ldquo;difficulty&rdquo; and &ldquo;heavy&rdquo; mean</h2>
+      <p>Difficulty is the share of past students who got a D or an F, or dropped: high from 20%, medium from 10%. A semester&apos;s weight is its credits, counted up more for courses where many struggled. It is called heavy when it weighs more than about 5 in 6 of the semesters on UH&apos;s own maps, and light when it is among the lightest tenth. Both come from grades, so they say nothing about hours of work, and a small upper-level class can look easier than it is.</p>
+      <p>A course counts as fall-only or spring-only when it ran in at least three of the last five years and never in the other season. The plan then keeps it there, unless UH&apos;s own map says otherwise.</p>
+
       <h2>What it doesn&apos;t check</h2>
-      <p>Minimum grades, GPA, residency, advanced hours, transfer rules, admission to a college, and which semester a class runs. If you started before Fall 2026, your requirements may come from an older catalog.</p>
+      <p>Minimum grades, GPA, residency, advanced hours, transfer rules, admission to a college, and next semester&apos;s class schedule. If you started before Fall 2026, your requirements may come from an older catalog.</p>
 
       <h2>Your data</h2>
       <p>Your courses stay in your browser, and a pasted transcript is read there too. Sharing puts your plan in the link itself. Questions you ask the catalog are sent to Google Gemini and kept without your name, so the same question gets the same answer.</p>

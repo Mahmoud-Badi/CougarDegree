@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { findMajors, type Major } from '@/lib/majors';
 import type { Shape } from '@/lib/shapes';
 import { Combobox } from './Combobox';
+import { ContinuePlan } from './ContinuePlan';
 import { HeroMap } from './HeroMap';
 import { useJson } from './useJson';
 
@@ -37,12 +38,15 @@ export function Hero({ majors, tour }: Props) {
           onPick={m => { setPicked(m.id); router.push(`/major/${m.id}`); }}>
           {m => <><b>{m.major}</b> {m.degree}{m.track && <small>{m.track}</small>}</>}
         </Combobox>
-        <p>Get your degree as a map of prerequisites, tap what you&apos;ve passed, and plan the semesters you have left. Free, no account.</p>
+        <p>See what you can take next, how hard it was for past students and who taught it. Then plan the semesters you have left. Free, no account.</p>
       </div>
       <HeroMap id={shown.id} shape={shown.shape} />
-      <button type="button" className="hero-caption" onClick={() => router.push(`/major/${major.id}`)}>
-        <span key={major.id}>{major.major}, {major.degree}</span> Open this map
-      </button>
+      <div className="hero-foot">
+        <button type="button" className="hero-caption" onClick={() => router.push(`/major/${major.id}`)}>
+          <span key={major.id}>{major.major}, {major.degree}</span> Open this map
+        </button>
+        <ContinuePlan majors={majors} />
+      </div>
     </section>
   );
 }

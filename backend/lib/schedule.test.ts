@@ -1,14 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import degreesJson from '../public/data/degrees.json';
 import coursesJson from '../public/data/courses.json';
+import gradesJson from '../public/data/grades.json';
 import { allNeeds, buildDegreeMap, openRows, toggle, type DegreeMap } from './degreeMap';
-import { cannotWait, planRest, type Options, type PlannedTerm } from './schedule';
+import type { GradesByCourse } from './grades';
+import { applyMoves, cannotWait, loadIn, moveTargets, planRest, runsIn, spreadOut, timeOf, troubles, weightOf, type Options, type PlannedTerm } from './schedule';
 import type { Courses, Degree } from './types';
 
 const degrees = degreesJson as unknown as Degree[];
 const courses = coursesJson as unknown as Courses;
+const grades = gradesJson as unknown as GradesByCourse;
 const cs = degrees.find(d => d.id === 'computer-science-bs')!;
-const map = buildDegreeMap(cs, courses);
+const build = (degree: Degree) => buildDegreeMap(degree, courses, {}, grades);
+const map = build(cs);
 const row = (code: string, m: DegreeMap = map) => m.nodes.find(node => node.codes.includes(code))!.id;
 const fall: Options = { start: { season: 'Fall', year: 2026 }, limit: 16, summers: false };
 
@@ -27,6 +31,9 @@ function problems(m: DegreeMap, done: Set<string>, plan: PlannedTerm[], limit: n
         found.push(`${node.id} ${node.title} comes before ${need.map(n => m.byId.get(n.node)!.title).join(' or ')}`);
       }
     }
+  }
+  for (const term of plan) {
+    for (const id of term.ids) if (!runsIn(m.byId.get(id)!, term.season)) found.push(`${m.byId.get(id)!.title} does not run in ${term.season}`);
   }
   for (const term of plan) if (term.credits > limit && term.ids.length > 1) found.push(`${term.season} ${term.year} has ${term.credits} credits`);
   return found;
@@ -69,7 +76,7 @@ describe('computer science', () => {
 
 test('a freshman is not sent to upper level classes', () => {
   for (const degree of degrees) {
-    const m = buildDegreeMap(degree, courses);
+    const m = build(degree);
     const early = [...openRows(m, new Set())].map(id => m.byId.get(id)!)
       .filter(node => node.term > 2 && node.codes.some(code => code.split(' ')[1] >= '3000'));
     expect([degree.id, early.map(node => node.codes)]).toEqual([degree.id, []]);
@@ -81,7 +88,7 @@ test('a freshman is not sent to upper level classes', () => {
 });
 
 test('part II waits for part I even when the catalog lists no prerequisite', () => {
-  const nursing = buildDegreeMap(degrees.find(d => d.id === 'nursing-bs')!, courses);
+  const nursing = build(degrees.find(d => d.id === 'nursing-bs')!);
   expect(courses['BIOL 2302'].needs).toBeUndefined();
   expect(openRows(nursing, new Set())).not.toContain(row('BIOL 2302', nursing));
   expect(openRows(nursing, new Set([row('BIOL 2301', nursing)]))).toContain(row('BIOL 2302', nursing));
@@ -89,7 +96,7 @@ test('part II waits for part I even when the catalog lists no prerequisite', () 
 
 test('only one semester of music lessons is planned at a time', () => {
   for (const degree of degrees.filter(d => d.terms.some(t => t.items.some(i => /applied lessons/i.test(i.title ?? ''))))) {
-    const m = buildDegreeMap(degree, courses);
+    const m = build(degree);
     const lessons = (ids: string[]) => ids.filter(id => /applied lessons/i.test(m.byId.get(id)!.title) && !/jazz/i.test(m.byId.get(id)!.title)).length;
     const uh = Math.max(...degree.terms.map((_, t) => lessons(m.nodes.filter(n => n.term === t).map(n => n.id))));
     for (const term of planRest(m, new Set(), fall)) expect([degree.id, lessons(term.ids) <= Math.max(1, uh)]).toEqual([degree.id, true]);
@@ -99,7 +106,7 @@ test('only one semester of music lessons is planned at a time', () => {
 describe('all 152 degrees', () => {
   test('marking any row passed leaves no gap, and clearing it leaves nothing stranded', () => {
     for (const degree of degrees) {
-      const m = buildDegreeMap(degree, courses);
+      const m = build(degree);
       const gaps = (done: Set<string>) => [...done].filter(id => !m.byId.get(id)!.needs.every(need => need.some(n => done.has(n.node))));
       for (const { id } of m.nodes) {
         const done = toggle(m, new Set(), id);
@@ -111,7 +118,7 @@ describe('all 152 degrees', () => {
 
   test('a new student always gets the semesters UH prints', () => {
     for (const degree of degrees) {
-      const m = buildDegreeMap(degree, courses);
+      const m = build(degree);
       const summers = degree.terms.some(t => t.season === 'Summer');
       const plan = planRest(m, new Set(), { ...fall, limit: 21, summers });
       expect([degree.id, problems(m, new Set(), plan, 21)]).toEqual([degree.id, []]);
@@ -123,7 +130,7 @@ describe('all 152 degrees', () => {
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (const degree of degrees) {
-      const m = buildDegreeMap(degree, courses);
+      const m = build(degree);
       for (let run = 0; run < 12; run++) {
         let done = new Set<string>();
         for (let k = Math.floor(random() * 14); k > 0; k--) {
@@ -131,9 +138,44 @@ describe('all 152 degrees', () => {
           if (!done.has(id)) done = toggle(m, done, id);
         }
         const limit = [9, 12, 15, 18][Math.floor(random() * 4)];
-        const plan = planRest(m, done, { start: { season: random() < .5 ? 'Fall' : 'Spring', year: 2027 }, limit, summers: random() < .3 });
+        const options: Options = { start: { season: random() < .5 ? 'Fall' : 'Spring', year: 2027 }, limit, summers: random() < .3 };
+        const plan = planRest(m, done, options);
         expect([degree.id, limit, problems(m, done, plan, limit)]).toEqual([degree.id, limit, []]);
+        expect([degree.id, troubles(m, done, plan)]).toEqual([degree.id, []]);
+
+        // spreading out the hard courses keeps every rule and the graduation date, and never makes the worst semester worse
+        const spread = spreadOut(m, done, plan, limit);
+        expect([degree.id, limit, problems(m, done, spread, limit)]).toEqual([degree.id, limit, []]);
+        expect(spread.map(timeOf)).toEqual(plan.map(timeOf));
+        const worst = (p: PlannedTerm[]) => Math.max(0, ...p.map(t => loadIn(m, t) * (t.season === 'Summer' ? 2 : 1)));
+        expect([degree.id, worst(spread) <= worst(plan) + 1e-9]).toEqual([degree.id, true]);
       }
     }
+  });
+});
+
+describe('workload and moves', () => {
+  const plan = planRest(map, new Set(), fall);
+
+  test('the first CS semester is heavy and the last is not', () => {
+    expect(weightOf(map, plan[0])).toBe('heavy');
+    expect(weightOf(map, plan.at(-1)!)).not.toBe('heavy');
+  });
+
+  test('a row moved by hand goes there, and the plan says what it breaks', () => {
+    const id = row('MATH 2413');
+    const moved = applyMoves(map, plan, { [id]: 'Fall 2027' }, fall.start);
+    expect(moved.find(t => t.season === 'Fall' && t.year === 2027)!.ids).toContain(id);
+    expect(moved.flatMap(t => t.ids)).toHaveLength(map.nodes.length);
+    expect(troubles(map, new Set(), moved).map(t => t.why)).toContain('Needs MATH 2413 first');
+    expect(troubles(map, new Set(), plan)).toEqual([]);
+  });
+
+  test('a move into the past is ignored, and one past the end adds a semester', () => {
+    const id = plan.at(-1)!.ids[0];
+    expect(applyMoves(map, plan, { [id]: 'Fall 2020' }, fall.start)).toEqual(plan);
+    const last = moveTargets(plan, fall.start).at(-1)!;
+    expect(last).toEqual({ season: 'Fall', year: 2030 });
+    expect(applyMoves(map, plan, { [id]: 'Fall 2030' }, fall.start)).toHaveLength(plan.length + 1);
   });
 });

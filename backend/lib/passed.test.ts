@@ -51,7 +51,8 @@ test('a link brings back the same plan', () => {
   const today = new Date(2026, 11, 26);
   const state = {
     ...emptyState(cs, today), done: cs.nodes.filter((_, i) => i % 3 === 0).map(n => n.id),
-    used: { [cs.nodes[3].id]: 'HIST 1301' }, limit: 18, summers: true, start: { season: 'Fall' as const, year: 2027 }, extra: ['ACCT 2301']
+    used: { [cs.nodes[3].id]: 'HIST 1301' }, limit: 18, summers: true, start: { season: 'Fall' as const, year: 2027 }, extra: ['ACCT 2301'],
+    spread: true, moves: { [cs.nodes[4].id]: 'Spring 2028' }
   };
   expect(fromQuery(cs, new URLSearchParams(toQuery(cs, state)), today)).toEqual(state);
   expect(fromQuery(cs, new URLSearchParams('p=!!'), today)).toBeNull();

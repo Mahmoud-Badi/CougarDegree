@@ -1,3 +1,4 @@
+import { loadOf, rateOf, type GradesByCourse } from './grades';
 import type { Courses, Degree, Item, Season } from './types';
 
 /** A prerequisite: one of these rows has to come first (or in the same semester, if together) */
@@ -18,6 +19,14 @@ export type Node = {
   standing: number;
   /** Credits UH expects by then: keeps upper level rows out of the first semesters */
   level: number;
+  /** The only season its courses run in, unless UH's map says otherwise */
+  only?: 'Fall' | 'Spring';
+  /** Nothing on record says it runs in summer */
+  noSummer: boolean;
+  /** Share of past students who struggled, or null when unknown */
+  rate: number | null;
+  /** Credits weighted by how hard past students found it */
+  load: number;
 };
 
 export type DegreeMap = {
@@ -75,20 +84,33 @@ function pickOptions(rows: { id: string; item: Item }[], choices: Record<string,
   return picked;
 }
 
-/** Turns a degree into a graph. `choices` holds the picked option of rows that offer several. */
-export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record<string, number> = {}): DegreeMap {
+/**
+ * Turns a degree into a graph. `choices` holds the picked option of rows that offer several,
+ * `used` the course a student picked for an open row.
+ */
+export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record<string, number> = {},
+  grades: GradesByCourse = {}, used: Record<string, string> = {}): DegreeMap {
   const rows = degree.terms.flatMap(({ season, items }, term) => items.map((item, i) => ({ id: `${term}-${i}`, item, term, season })));
   const picked = pickOptions(rows, choices);
   const nodes: Node[] = rows.map(({ id, item, term, season }) => {
     const codes = item.options?.[picked.get(id) ?? 0] ?? item.options?.[0] ?? [];
-    return {
+    const taken = used[id] ? [used[id]] : codes;
+    const only = taken.map(code => grades[code]?.only).find(Boolean);
+    const node: Node = {
       id, item, term, season, codes,
       title: item.title ?? codes.map(code => courses[code]?.title ?? code).join(' + '),
       credits: item.credits,
       needs: [],
       standing: 0,
-      level: 0
+      level: 0,
+      only: only === season || used[id] ? only : undefined,
+      noSummer: season !== 'Summer' && taken.some(code => grades[code] && !grades[code].summer),
+      rate: null,
+      load: 0
     };
+    node.rate = rateOf(node, grades, used[id]);
+    node.load = loadOf(node.credits, node.rate);
+    return node;
   });
   const byId = new Map(nodes.map(node => [node.id, node]));
 

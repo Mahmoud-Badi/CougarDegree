@@ -1,5 +1,6 @@
 import type { DegreeMap } from './degreeMap';
-import type { When } from './schedule';
+import { termName } from './names';
+import type { Moves, When } from './schedule';
 import type { Season } from './types';
 
 /** Everything a student enters. It is kept in the browser and can be put in a link. */
@@ -13,6 +14,9 @@ export type PlanState = {
   start: When;
   limit: number;
   summers: boolean;
+  /** Spread the hard courses out instead of keeping UH's order */
+  spread: boolean;
+  moves: Moves;
 };
 
 export const CREDIT_LIMITS = [6, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21];
@@ -30,7 +34,7 @@ export function upcomingTerm(today: Date): When {
 export function emptyState(map: DegreeMap, today: Date): PlanState {
   const terms = Object.values(Object.groupBy(map.nodes, node => node.term));
   const biggest = Math.max(...terms.map(nodes => nodes!.reduce((sum, node) => sum + node.credits, 0)));
-  return { done: [], used: {}, choices: {}, extra: [], start: upcomingTerm(today), limit: Math.min(18, Math.max(15, biggest)), summers: false };
+  return { done: [], used: {}, choices: {}, extra: [], start: upcomingTerm(today), limit: Math.min(18, Math.max(15, biggest)), summers: false, spread: false, moves: {} };
 }
 
 export function toQuery(map: DegreeMap, state: PlanState): string {
@@ -52,6 +56,9 @@ export function toQuery(map: DegreeMap, state: PlanState): string {
   query.set('s', `${state.start.season}${state.start.year}`);
   query.set('l', String(state.limit));
   if (state.summers) query.set('summer', '1');
+  if (state.spread) query.set('even', '1');
+  const moves = Object.entries(state.moves).filter(([id]) => !done.has(id));
+  if (moves.length > 0) query.set('m', pairs(Object.fromEntries(moves)));
   return query.toString();
 }
 
@@ -78,6 +85,11 @@ export function fromQuery(map: DegreeMap, query: URLSearchParams, today: Date): 
   const limit = Number(query.get('l'));
   if (CREDIT_LIMITS.includes(limit)) state.limit = limit;
   state.summers = query.get('summer') === '1';
+  state.spread = query.get('even') === '1';
+  for (const [node, value] of pairs('m')) {
+    const term = value.match(/^(Spring|Summer|Fall)(20\d\d)$/);
+    if (term) state.moves[node.id] = termName({ season: term[1] as Season, year: Number(term[2]) });
+  }
   return state;
 }
 

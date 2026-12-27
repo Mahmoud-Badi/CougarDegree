@@ -23,7 +23,8 @@ export default function AboutPage() {
         <li><b>{count('2024-2025')} courses</b> and their prerequisites come from the 2024-2025 <a href={CATALOG}>undergraduate catalog</a>, collected by the <a href={PUBLIC_DATA}>CougarGrades public data project</a>.</li>
         <li><b>{count('2026-2027')} COSC and MATH courses</b> come from the 2026-2027 catalog.</li>
         <li><b>{count('map')} courses</b> are on a degree plan but not in the catalog data, so their prerequisites are missing here.</li>
-        <li><b>Past grades for {Object.values(grades).filter(g => g.counts).length.toLocaleString('en-US')} courses</b> come from the records UH releases through public records requests, also collected by <a href={PUBLIC_DATA}>CougarGrades</a>. They run from Fall 2021 to Spring 2026, without summer 2025. A course or professor with fewer than 20 grades is not shown.</li>
+        <li><b>Past grades for {Object.values(grades).filter(g => g.counts).length.toLocaleString('en-US')} courses</b> come from the records UH releases through public records requests, also collected by <a href={PUBLIC_DATA}>CougarGrades</a>. They run from Fall 2021 to Spring 2026, without summer 2025. Grades of a course or professor with fewer than 20 are not shown.</li>
+        <li><b>Professors on your grades page</b> come from the same records, which say who taught a course in which semester. Your transcript doesn&apos;t. When only one person taught it that semester, the name is filled in. Otherwise you pick it.</li>
       </ul>
 
       <h2>How the planner works</h2>
@@ -37,7 +38,7 @@ export default function AboutPage() {
       <p>Minimum grades, residency, your college&apos;s advanced hours, transfer rules, admission to a college, and next semester&apos;s class schedule. If you started before Fall 2026, your requirements may come from an older catalog.</p>
 
       <h2>Your data</h2>
-      <p>Your courses and grades stay in your browser, and your transcript is read there too. Sharing puts your plan in the link itself, without your grades. Questions you ask the catalog are sent to Google Gemini and kept without your name, so the same question gets the same answer.</p>
+      <p>Your courses and grades stay in your browser, and your transcript is read there too, never uploaded. Sharing puts your plan in the link itself, without your grades. Questions you ask the catalog are sent to Google Gemini and kept without your name, so the same question gets the same answer.</p>
 
       <h2>Found a mistake?</h2>
       <p><a href={FEEDBACK}>Open an issue on GitHub</a> with the major and the course. The <a href={REPO}>code</a> is public too.</p>

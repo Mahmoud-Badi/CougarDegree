@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import coursesJson from '../public/data/courses.json';
 import { after, averageFor, gpaOf, show } from './gpa';
+import { mismatch, recordOf, withGrade } from './record';
 import { lowGrades, readTranscript, settle } from './transcript';
 
 const known = new Set(Object.keys(coursesJson));
@@ -63,4 +64,17 @@ test('what a target GPA asks for', () => {
   expect(averageFor(now, 3.6, 60)).toBeGreaterThan(4);
   expect(after(now, { gpa: 4, hours: 15 }).gpa).toBeCloseTo(3.2);
   expect([show(3.5), show(3.246), show(4)]).toEqual(['3.50', '3.246', '4.00']);
+});
+
+test('correcting a grade changes the GPA, and a reading that misses a class is noticed', () => {
+  const record = recordOf(readTranscript(TRANSCRIPT, known));
+  expect(mismatch(record)).toBeNull();
+  const missing = { ...record, attempts: record.attempts.filter(a => a.grade !== 'F') };
+  expect(mismatch(missing)?.printed).toBe(1.929);
+  const failed = record.attempts.findIndex(a => a.grade === 'F');
+  const fixed = withGrade(record, failed, 'A');
+  expect(fixed.attempts[failed]).toMatchObject({ grade: 'A', status: 'passed' });
+  expect(fixed.gpa).toBeGreaterThan(record.gpa!);
+  expect(withGrade(record, failed, undefined).attempts[failed].status).toBe('taking');
+  expect(withGrade(record, failed, null).attempts).toHaveLength(record.attempts.length - 1);
 });

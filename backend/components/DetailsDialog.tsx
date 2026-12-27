@@ -67,7 +67,7 @@ export function DetailsDialog({ id, names, onNames, map, courses, core, grades, 
             <button type="button" className="button-quiet" onClick={onClose}>Close</button>
           </header>
 
-          <button type="button" className="button" onClick={() => { onToggle(node.id); onClose(); }}>
+          <button type="button" className={state === 'passed' ? 'button-quiet' : 'button'} onClick={() => { onToggle(node.id); onClose(); }}>
             {state === 'passed' ? 'I have not passed this' : 'I passed this'}
           </button>
 

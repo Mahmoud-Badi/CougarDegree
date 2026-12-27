@@ -3,6 +3,9 @@ import localFont from 'next/font/local';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Analytics } from '@vercel/analytics/next';
+import { SearchPalette } from '@/components/SearchPalette';
+import { ThemeScript } from '@/components/ThemeScript';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { FEEDBACK, REPO, SITE } from '@/lib/site';
 import paw from './icon.png';
 import './globals.css';
@@ -25,17 +28,19 @@ export const viewport: Viewport = { themeColor: '#c8102e' };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={archivo.variable} data-scroll-behavior="smooth">
+    <html lang="en" className={archivo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head><ThemeScript /></head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <header className="top">
           <Link className="brand" href="/"><Image src={paw} alt="" width={34} height={34} priority />CougarDegree</Link>
           <nav aria-label="Main">
             <Link href="/#majors">Majors</Link>
-            <Link href="/#courses">Courses</Link>
+            <Link href="/my-grades">My grades</Link>
             <Link href="/ask">Ask</Link>
-            <Link href="/about">About</Link>
           </nav>
+          <SearchPalette />
+          <ThemeSwitch />
         </header>
         <main id="main">{children}</main>
         <footer className="foot">

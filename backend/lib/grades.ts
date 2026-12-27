@@ -16,6 +16,8 @@ export type Grades = {
 };
 export type GradesByCourse = Record<string, Grades>;
 export type Professor = { name: string; last: string; gpa: number; counts: Counts };
+/** Who taught one course, by semester: { "Fall 2024": ["Jaspal Subhlok"] } */
+export type Taught = Record<string, string[]>;
 
 export const sum = (numbers: number[]) => numbers.reduce((total, n) => total + n, 0);
 

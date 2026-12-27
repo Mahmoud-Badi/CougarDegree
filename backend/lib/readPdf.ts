@@ -1,3 +1,5 @@
+import { linesOf } from './pdfLines';
+
 /** The text of a PDF, line by line, read in the browser. The file is not sent anywhere. */
 export async function readPdf(file: File): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
@@ -6,17 +8,10 @@ export async function readPdf(file: File): Promise<string> {
   const pdf = await task.promise;
   const lines: string[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
-    const { items } = await (await pdf.getPage(n)).getTextContent();
-    const rows: { y: number; words: { x: number; text: string }[] }[] = [];
-    for (const item of items) {
-      if (!('str' in item) || !item.str.trim()) continue;
-      const [, , , , x, y] = item.transform as number[];
-      const row = rows.find(other => Math.abs(other.y - y) < 3);
-      if (row) row.words.push({ x, text: item.str });
-      else rows.push({ y, words: [{ x, text: item.str }] });
-    }
-    rows.sort((a, b) => b.y - a.y);
-    lines.push(...rows.map(row => row.words.sort((a, b) => a.x - b.x).map(word => word.text).join(' ')));
+    const page = await pdf.getPage(n);
+    const { items } = await page.getTextContent();
+    const words = items.flatMap(item => 'str' in item && item.str.trim() ? [{ x: item.transform[4] as number, y: item.transform[5] as number, text: item.str }] : []);
+    lines.push(...linesOf(words, page.view[2] - page.view[0]));
   }
   await task.destroy();
   return lines.join('\n');

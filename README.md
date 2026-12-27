@@ -2,18 +2,23 @@
 
 A degree planner for University of Houston students, covering 160 degree plans and 111 minors. Live at [cougar-degree.vercel.app](https://cougar-degree.vercel.app/). Free, no account.
 
-![The computer science map with 34 credits marked as passed and arrows to the courses that open next](docs/map.jpg)
+![A made-up student's page with degree progress, GPA by semester and next semester's courses](docs/grades.jpg)
 
-- **Map.** See a degree as a map of prerequisites. Mark what you have passed, or open your transcript PDF, and see what you can take next.
+- **My grades.** Open your transcript PDF and see every class with its grade and professor, how it compares with the average, how much of the degree is done, your GPA over time and what to take next. There is a [made-up student](https://cougar-degree.vercel.app/my-grades?example=1) to try it with.
+- **Map.** See a degree as a map of prerequisites. Mark what you have passed and see what you can take next.
 - **Plan.** Lay out the semesters you have left, with your own start term, credit limit and summer choice. Move any course to another semester and see what that breaks. Share it as a link or print it.
 - **Workload.** Every semester is rated light, normal or heavy from past grades. One tap spreads the hard courses out without moving graduation.
 - **Checklist.** See what is left before graduation: next semester, credits, each core area, the steps UH leaves to you, and the rules that cost students time or money.
 - **Minors.** Find the minors your courses already cover the most, and put the rest in your plan where they cost the fewest extra credits.
-- **GPA.** See the average you need for the GPA you want.
+- **GPA.** See the average you need for the GPA you want, and how one semester changes it.
 - **Grades and professors.** See how past students did in a course and compare the professors who taught it.
 - **Switch.** Compare how many of your credits would count toward each of the other degrees.
 - **Courses.** Look up a course to see what it needs and what it opens.
 - **Ask the catalog.** Ask a question and get an answer with links to the catalog sections it came from, or "I don't know" when the catalog doesn't say.
+
+It works on phones, has a dark theme, and Command K (or Control K) finds any major or course.
+
+![The computer science map: passed courses in black, courses that are open next with a red border, and arrows between them](docs/map.jpg)
 
 This started as a hackathon project in 2025. It is not an official UH site, so check any plan with an advisor.
 
@@ -58,7 +63,11 @@ This measures grades, not hours. A small upper-level class can look easier than 
 
 A transcript is read in the browser with pdf.js and is not sent anywhere. The reader takes the course, credits and grade from each line: failed and dropped courses are left out, courses in progress count as passed for the plan, and a course that is already on the map is not counted twice. Grades stay in the browser's storage and are never part of a shared link.
 
-It was tested on made-up transcripts, not on a real one from UH yet.
+Transcripts do not name professors. UH's grade records do, by course and semester, so [`grades.py`](importer/grades.py) also writes who taught what and when. In 14,468 of 18,858 course and semester pairs there was one professor, and the site fills in the name. In the rest the student picks from the ones who taught it. The records end in Spring 2026, so later professors are typed in.
+
+A grade is compared with the average that professor gave, or the course average when the professor is not known.
+
+The reader was tested on made-up transcripts, including a copy-protected PDF and a two-column page, but not on a real one from UH yet. So it checks itself: when the classes it read do not add up to the GPA the transcript prints, it says so, and any grade can be corrected by hand.
 
 ### Tests
 
@@ -136,7 +145,7 @@ cd importer
 pip install -r requirements.txt
 sh fetch.sh           # downloads the PDFs and the course data
 python build.py       # writes the maps and courses to backend/public/data
-python grades.py      # writes the grades and professors
+python grades.py      # writes the grades, the professors and who taught when
 cd ../backend
 npm run catalog:load  # fills the database, continues where it stopped
 ```

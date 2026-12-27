@@ -1,5 +1,5 @@
 import { gpaOf } from './gpa';
-import type { Attempt, Transcript } from './transcript';
+import { statusOf, type Attempt, type Transcript } from './transcript';
 
 /** A student's grades. They are kept on the device, for all majors, and never go in a link. */
 export type StudentRecord = {
@@ -7,14 +7,39 @@ export type StudentRecord = {
   gpa?: number;
   /** UH credits with a grade */
   hours?: number;
+  /** The GPA their transcript prints, to check the reading against */
+  printed?: number;
   /** The GPA they want to graduate with */
   target?: number;
+  /** Professors the student picked, by course and semester */
+  professors?: Record<string, string>;
 };
 
 export const NO_RECORD: StudentRecord = { attempts: [] };
 
-/** UH's printed GPA wins over the one counted here */
-export function recordOf({ attempts, gpa }: Transcript, target?: number): StudentRecord {
+/** A record the transcript page hands to the planner, also when the browser stores nothing */
+export const handoff: { record?: StudentRecord } = {};
+
+const count = (attempts: Attempt[]) => {
   const own = gpaOf(attempts);
-  return { attempts, target, hours: own.hours || undefined, gpa: gpa ?? (own.hours > 0 ? Math.round(own.gpa * 1000) / 1000 : undefined) };
+  return { hours: own.hours || undefined, gpa: own.hours > 0 ? Math.round(own.gpa * 1000) / 1000 : undefined };
+};
+
+/** UH's printed GPA wins over the one counted here */
+export function recordOf({ attempts, gpa }: Transcript, old: StudentRecord = NO_RECORD): StudentRecord {
+  const counted = count(attempts);
+  return { attempts, target: old.target, professors: old.professors, hours: counted.hours, gpa: gpa ?? counted.gpa, printed: gpa };
+}
+
+/** The record after the student corrects a grade, or takes a class out with null */
+export function withGrade(record: StudentRecord, index: number, grade: string | undefined | null): StudentRecord {
+  const attempts = grade === null ? record.attempts.filter((_, i) => i !== index)
+    : record.attempts.map((attempt, i) => i === index ? { ...attempt, grade, status: statusOf(grade, true) } : attempt);
+  return { ...record, attempts, ...count(attempts) };
+}
+
+/** How far the classes that were read are from the printed GPA. Null when they agree. */
+export function mismatch({ attempts, printed }: StudentRecord): { printed: number; counted: number } | null {
+  const counted = count(attempts).gpa;
+  return printed === undefined || counted === undefined || Math.abs(counted - printed) < .015 ? null : { printed, counted };
 }

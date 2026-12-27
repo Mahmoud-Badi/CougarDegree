@@ -5,5 +5,5 @@ import { courseUrl } from '@/lib/names';
 import { SITE } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ['/', '/ask', '/about', ...degrees.map(d => `/major/${d.id}`), ...coursesOnMaps.map(courseUrl)].map(path => ({ url: SITE + path }));
+  return ['/', '/my-grades', '/ask', '/about', ...degrees.map(d => `/major/${d.id}`), ...coursesOnMaps.map(courseUrl)].map(path => ({ url: SITE + path }));
 }

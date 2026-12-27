@@ -2,8 +2,9 @@
 
     sh fetch.sh && python build.py && python grades.py
 
-Writes grades.json (one entry per course) and professors.json (per course, who taught it) to
-backend/public/data. Uses the last five school years, and shows no group of fewer than 20 grades.
+Writes to backend/public/data: grades.json (one entry per course), professors.json (per course, who
+taught it and how their students did) and taught.json (per course and semester, only the names).
+Uses the last five school years, and shows no grades of a group of fewer than 20.
 """
 import csv
 import json
@@ -70,7 +71,8 @@ def same_person(a, b):
     return a[:1] == b[:1] and all(x.startswith(y) or y.startswith(x) for x, y in zip(a[1:], b[1:]))
 
 
-def by_professor(rows):
+def group_people(rows):
+    """The rows of one course, one list per professor"""
     people = []
     for row in sorted(rows, key=lambda r: -len(r["first"])):
         person = next((p for p in people if p[0]["last"].lower() == row["last"].lower() and same_person(p[0]["first"], row["first"])), None)
@@ -78,15 +80,36 @@ def by_professor(rows):
             person.append(row)
         else:
             people.append([row])
+    return people
+
+
+def names_of(people):
+    """First and last name. Two people who share those keep their middle names."""
+    full = [f"{p[0]['first']} {p[0]['last']}".strip() for p in people]
+    short = [f"{(p[0]['first'].split() or [''])[0]} {p[0]['last']}".strip() for p in people]
+    shared = {name for name, n in Counter(short).items() if n > 1}
+    return [f if s in shared else s for f, s in zip(full, short)]
+
+
+def by_term(rows):
+    """{"Fall 2024": ["Jaspal Subhlok"]}, newest semester first"""
+    people = group_people(rows)
+    terms = defaultdict(set)
+    for name, person in zip(names_of(people), people):
+        for row in person:
+            if name:
+                terms[row["term"]].add(name)
+    return {f"{SEASONS[season]} {year}": sorted(terms[year, season], key=lambda n: (n.split()[-1], n)) for year, season in sorted(terms, reverse=True)}
+
+
+def by_professor(rows):
+    people = group_people(rows)
+    names = {id(person): name for name, person in zip(names_of(people), people)}
     result = []
     for person in people:
         if total := add_up(person):
             year, season = max(r["term"] for r in person)
-            result.append({"name": f"{person[0]['first'].split()[0]} {person[0]['last']}", "full": f"{person[0]['first']} {person[0]['last']}", "last": f"{SEASONS[season]} {year}", **total})
-    shared = {name for name, n in Counter(p["name"] for p in result).items() if n > 1}
-    for p in result:  # two people with the same first and last name keep their middle names
-        full = p.pop("full")
-        p["name"] = full if p["name"] in shared else p["name"]
+            result.append({"name": names[id(person)], "last": f"{SEASONS[season]} {year}", **total})
     return sorted(result, key=lambda p: (-term_key(p["last"])[0], -term_key(p["last"])[1], -sum(p["counts"])))
 
 
@@ -112,7 +135,7 @@ def main():
         if row["code"] in courses:
             rows_of[row["code"]].append(row)
 
-    grades, professors = {}, {}
+    grades, professors, taught = {}, {}, {}
     for code, rows in sorted(rows_of.items()):
         # a section taught by two people is listed twice, with the same grades
         sections = {}
@@ -123,10 +146,13 @@ def main():
             grades[code] = entry
         if people := by_professor(rows):
             professors[code] = people
+        if names := by_term(rows):
+            taught[code] = names
 
     write = lambda name, data: (OUT / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     write("grades.json", grades)
     write("professors.json", professors)
+    write("taught.json", taught)
 
     order = sorted(terms)
     print("Sections:", ", ".join(f"{SEASONS[s]} {y} {terms[y, s]}" for y, s in order))
@@ -134,6 +160,9 @@ def main():
     counted = [c for c in listed if "counts" in grades.get(c, {})]
     print(f"{sum('counts' in g for g in grades.values())} courses with grades, {len(counted)} of the {len(listed)} named on a map")
     print(f"{sum(len(p) for p in professors.values())} course and professor pairs, {sum(sum(g['counts']) for g in grades.values() if 'counts' in g):,} grades and drops")
+
+    classes = [names for terms in taught.values() for names in terms.values()]
+    print(f"{len(classes)} course and semester pairs, {sum(len(names) == 1 for names in classes)} of them with one professor")
 
     kept, against = 0, []
     for degree in degrees:

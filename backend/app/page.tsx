@@ -2,13 +2,11 @@ import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { CourseSearch } from '@/components/CourseSearch';
 import { Hero } from '@/components/Hero';
-import { courses, degrees } from '@/lib/data';
-import type { Major } from '@/lib/majors';
+import { courses, degrees, majors } from '@/lib/data';
 import { shapeOf } from '@/lib/shapes';
 
 const TOUR = ['computer-science-bs', 'nursing-bs', 'mechanical-engineering-bs', 'accounting-bba', 'biology-bs', 'psychology-bs', 'interior-architecture-bs', 'civil-engineering-bs'];
 
-const majors: Major[] = degrees.map(({ id, degree, major, track, college, credits }) => ({ id, degree, major, track, college, credits }));
 const colleges = [...Map.groupBy(majors, m => m.college)].sort(([a], [b]) => a.localeCompare(b));
 
 export default function Home() {

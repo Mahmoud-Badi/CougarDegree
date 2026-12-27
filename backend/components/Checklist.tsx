@@ -6,10 +6,8 @@ import type { GradesByCourse } from '@/lib/grades';
 import { forMinor, type Minor } from '@/lib/minors';
 import { plural, rowLabel, termName } from '@/lib/names';
 import type { PlanState } from '@/lib/planState';
-import type { StudentRecord } from '@/lib/record';
 import { weightOf, type PlannedTerm } from '@/lib/schedule';
 import type { Courses, Degree } from '@/lib/types';
-import { GpaGoal } from './GpaGoal';
 import { MinorPicker } from './MinorPicker';
 
 type Props = {
@@ -21,14 +19,10 @@ type Props = {
   courses: Courses;
   grades: GradesByCourse;
   minors: Minor[] | null;
-  record: StudentRecord;
   /** Opens a row, to pick its course or see its grades */
   onDetails: (id: string) => void;
   onPlan: () => void;
   onTick: (id: string) => void;
-  onRecord: (change: Partial<StudentRecord>) => void;
-  onForget: () => void;
-  onText: (text: string) => Promise<boolean>;
   onMinor: (id: string | null) => void;
   onAdd: (codes: string[]) => void;
   onRemove: (code: string) => (() => void) | undefined;
@@ -55,7 +49,7 @@ const HELP = [
 
 /** Everything between a student and graduation, with what to do about it */
 export function Checklist(props: Props) {
-  const { degree, map, done, state, plan, courses, grades, minors, record, onDetails, onPlan, onTick } = props;
+  const { degree, map, done, state, plan, courses, grades, minors, onDetails, onPlan, onTick } = props;
   const creditsOf = (nodes: Node[]) => nodes.reduce((sum, node) => sum + node.credits, 0);
   const passed = map.nodes.filter(node => done.has(node.id));
   const open = map.nodes.filter(node => !done.has(node.id));
@@ -124,11 +118,6 @@ export function Checklist(props: Props) {
           )}
           <p className="fine">Your college also sets a minimum number of advanced credits. Ask your advisor for it.</p>
         </div>
-      </section>
-
-      <section id="gpa">
-        <h2>GPA</h2>
-        <GpaGoal record={record} left={creditsOf(open)} next={next?.credits ?? 0} onChange={props.onRecord} onForget={props.onForget} onText={props.onText} />
       </section>
 
       {!degree.entry && (

@@ -1,23 +1,28 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { track } from '@vercel/analytics';
+import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { buildDegreeMap, openRows, toggle, withAdded } from '@/lib/degreeMap';
 import type { GradesByCourse } from '@/lib/grades';
 import { findCourses, type CourseName } from '@/lib/majors';
+import { coreProgress } from '@/lib/checklist';
+import { EXAMPLE, EXAMPLE_PROFESSORS } from '@/lib/example';
 import { counts, placeCourses, type Minor } from '@/lib/minors';
 import { lowerFirst, plural, rowLabel, termName } from '@/lib/names';
 import { markPassed } from '@/lib/passed';
 import { addedIn, CREDIT_LIMITS, emptyState, fromQuery, startTerms, toQuery, type PlanState } from '@/lib/planState';
-import { NO_RECORD, recordOf, type StudentRecord } from '@/lib/record';
+import { handoff, NO_RECORD, recordOf, withGrade, type StudentRecord } from '@/lib/record';
 import { applyMoves, cannotWait, loadIn, moveTargets, planRest, spreadOut, troubles, weightOf, type PlannedTerm, type Trouble, type When } from '@/lib/schedule';
-import { readTranscript, settle } from '@/lib/transcript';
+import { readTranscript, settle, type Attempt } from '@/lib/transcript';
 import type { Courses, Degree } from '@/lib/types';
 import { Checklist } from './Checklist';
 import { Combobox } from './Combobox';
 import { CourseBoard, type Column, type RowState } from './CourseBoard';
 import { DetailsDialog } from './DetailsDialog';
+import { Icon } from './Icon';
 import { Meter } from './Meter';
+import { MyGrades } from './MyGrades';
 import { Start } from './Start';
 import { SwitchMajor } from './SwitchMajor';
 import { loadJson, useJson } from './useJson';
@@ -32,8 +37,8 @@ type Props = {
   grades: GradesByCourse;
 };
 
-type View = 'map' | 'plan' | 'check';
-const TABS: Record<View, string> = { map: 'My courses', plan: 'My plan', check: 'Checklist' };
+type View = 'map' | 'grades' | 'plan' | 'check';
+const TABS: Record<View, string> = { map: 'Degree map', grades: 'My grades', plan: 'My plan', check: 'Checklist' };
 
 const list = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
@@ -45,6 +50,8 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
   const [message, setMessage] = useState('');
   const [details, setDetails] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
+  // a made-up student: nothing about them is kept on the device
+  const [example, setExample] = useState(false);
   const [names, loadNames] = useJson<CourseName[]>('/data/search.json');
   const [minors, loadMinors] = useJson<Minor[]>('/data/minors.json');
   const [allCourses, loadCourses] = useJson<Courses>('/data/courses.json');
@@ -90,23 +97,45 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     setToday(now);
     setState(start);
     setGuide(!known);
-    try { setRecord({ ...NO_RECORD, ...JSON.parse(localStorage.getItem('record') ?? 'null') }); } catch { /* nothing kept */ }
+    let kept = handoff.record ?? NO_RECORD;
+    handoff.record = undefined;
+    if (kept === NO_RECORD) try { kept = { ...NO_RECORD, ...JSON.parse(localStorage.getItem('record') ?? 'null') }; } catch { /* nothing kept */ }
     const wanted = query.get('view');
-    if (wanted === 'plan' || wanted === 'check') setView(wanted);
+    if (query.has('example')) {
+      kept = { ...recordOf(readTranscript(EXAMPLE, { has: () => true })), professors: EXAMPLE_PROFESSORS };
+      start = emptyState(map, now);
+      setState(start);
+      setExample(true);
+    }
+    setRecord(kept);
+    // someone who comes back finds their own page first
+    if (wanted === 'plan' || wanted === 'check' || wanted === 'grades') setView(wanted);
+    else if (kept.attempts.length > 0 && start.done.length > 0) setView('grades');
+    if (query.has('example') || query.get('from') === 'transcript') {
+      setGuide(false);
+      void addAttempts(kept.attempts, start);
+    }
     if (location.search) history.replaceState(null, '', location.pathname);
     if (passed) void addCourses(passed.split('_').map(code => code.replace(/(\d{4})$/, ' $1')), start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!today) return;
+    if (!today || example) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
       if (state.done.length > 0) localStorage.setItem('last-plan', degree.id);
     } catch { /* private window: nothing is remembered */ }
-  }, [state, today, storageKey, degree.id]);
+  }, [state, today, example, storageKey, degree.id]);
 
-  const needsAll = view === 'check' || state.minor !== null || state.added.length > 0 || Object.keys(state.used).length > 0;
+  // what was done with a transcript is worth one read, not a place on the page
+  useEffect(() => {
+    if (view !== 'grades' || !message) return;
+    const timer = setTimeout(() => setMessage(''), 12_000);
+    return () => clearTimeout(timer);
+  }, [view, message]);
+
+  const needsAll = view === 'check' || view === 'grades' || state.minor !== null || state.added.length > 0 || Object.keys(state.used).length > 0;
   useEffect(() => {
     if (!needsAll) return;
     loadCourses();
@@ -117,6 +146,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
 
   function keepRecord(next: StudentRecord) {
     setRecord(next);
+    if (example) return;
     try {
       if (next === NO_RECORD) localStorage.removeItem('record');
       else localStorage.setItem('record', JSON.stringify(next));
@@ -137,7 +167,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     const slots = rows.filter(id => used[id]).map(id => `${used[id]} as ${map.byId.get(id)!.title}`);
     setMessage([
       note,
-      rows.length > 0 ? `Marked ${plural(rows.length, 'row')} as passed${slots.length > 0 && slots.length < 4 ? `, with ${list(slots)}` : ''}.` : 'Nothing new to mark.',
+      rows.length > 0 ? `Marked ${plural(rows.length, 'row')} as passed${!note && slots.length > 0 && slots.length < 4 ? `, with ${list(slots)}` : ''}.` : 'Nothing new to mark.',
       ...half.map(({ code, missing }) => `${code} counts together with ${list(missing)}, so add that too.`),
       extra.length > 0 ? `This map has no room for ${list(extra)}. Ask your advisor how ${extra.length > 1 ? 'they count' : 'it counts'}.` : ''
     ].filter(Boolean).join(' '));
@@ -146,20 +176,43 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
   /** Marks courses from a pasted text. False when there are not enough to call it a transcript. */
   function addText(text: string, courseNames: CourseName[] | null = names, atLeast = 2): boolean {
     const transcript = readTranscript(text, courseNames ? new Set(courseNames.map(([code]) => code)) : { has: () => true });
-    const { passed, taking, failed, dropped } = settle(transcript.attempts);
     if (new Set(transcript.attempts.map(attempt => attempt.code)).size < atLeast) return false;
-    if (transcript.attempts.some(attempt => attempt.grade)) keepRecord(recordOf(transcript, record.target));
+    if (transcript.attempts.some(attempt => attempt.grade)) keepRecord(recordOf(transcript, record));
+    void addAttempts(transcript.attempts, state);
+    return true;
+  }
+
+  /** Marks what a transcript passed. Classes of this semester count as passed in the plan. */
+  function addAttempts(attempts: Attempt[], from: PlanState) {
+    const { passed, taking, failed, dropped } = settle(attempts);
     const skipped = [...failed, ...dropped];
-    void addCourses([...passed, ...taking], state, [
+    return addCourses([...passed, ...taking], from, [
       taking.length > 0 ? `Counting ${list(taking)} as passed, since you are taking ${taking.length > 1 ? 'them' : 'it'} now.` : '',
       skipped.length > 0 ? `Left out ${list(skipped)}, failed or dropped.` : ''
     ].filter(Boolean).join(' '));
-    return true;
+  }
+
+  /** The map follows when a grade is corrected: a class that passed now fills its row, one that did not leaves it */
+  function changeGrade(attempt: Attempt, grade: string | undefined | null) {
+    const next = withGrade(record, record.attempts.indexOf(attempt), grade);
+    keepRecord(next);
+    const { passed, taking } = settle(next.attempts);
+    const counted = [...passed, ...taking].includes(attempt.code);
+    const row = map.nodes.find(node => done.has(node.id) && (state.used[node.id] ? state.used[node.id] === attempt.code : node.codes.includes(attempt.code)));
+    if (counted && !row) void addCourses([attempt.code]);
+    else if (!counted) {
+      const { [row?.id ?? '']: _, ...used } = state.used;
+      update({ done: state.done.filter(id => id !== row?.id), used, extra: state.extra.filter(code => code !== attempt.code) });
+      setMessage(row ? `${attempt.code} is no longer marked as passed.` : '');
+    }
   }
 
   async function addTranscript(text: string): Promise<boolean> {
     const read = addText(text, await loadJson<CourseName[]>('/data/search.json'), 1);
-    if (read) setGuide(false);
+    if (read) {
+      setGuide(false);
+      setView('grades');
+    }
     return read;
   }
 
@@ -245,7 +298,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
   const moved = plan.some((term, t) => term.ids.join() !== base[t]?.ids.join());
   const wrong = troubles(map, done, plan);
   const heavyTerms = heavyIn(plan);
-  const urgent = view === 'plan' ? cannotWait(map, plan) : undefined;
+  const urgent = view === 'plan' || view === 'grades' ? cannotWait(map, plan) : undefined;
   const last = plan.at(-1);
   const over = plan.find(term => term.credits > state.limit && term.season !== 'Summer');
   const passedRows = map.nodes.filter(node => done.has(node.id)).map(node => node.id);
@@ -275,7 +328,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
 
   return (
     <>
-      <div className="planner" ref={top}>
+      <div className="planner" data-view={view} ref={top}>
         <div className="planner-bar">
           <div className="tabs" role="tablist" aria-label="View">
             {(Object.keys(TABS) as View[]).map(name => (
@@ -293,7 +346,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
             onText={text => addText(text)}>
             {([code, title]) => <><b>{code}</b> {title}</>}
           </Combobox>
-          <div className="planner-actions">
+          {view !== 'grades' && <div className="planner-actions">
             <button type="button" className="button-quiet" onClick={share}>Share</button>
             <button type="button" className="button-quiet" onClick={() => print()}>Print</button>
             {(done.size > 0 || state.extra.length > 0) && (
@@ -303,7 +356,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
                 setGuide(view === 'map');
               }}>Clear</button>
             )}
-          </div>
+          </div>}
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
@@ -319,6 +372,10 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
               {over && moved ? <p>{termName(over)} is over your {state.limit} credit limit.</p>
                 : over && <p>{over.ids.length > 1 ? 'Some courses have to be taken together' : 'One course is bigger than your limit'}, so {termName(over)} goes over it.</p>}
             </motion.div>
+          ) : view === 'grades' ? (
+            <motion.div key="grades" className="plan-head" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
+              {example && <p className="alert"><b>This is a made-up student.</b> <Link href="/my-grades">Use my own transcript</Link></p>}
+            </motion.div>
           ) : view === 'check' ? (
             <motion.div key="check" className="plan-head" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
               <h2>{total === passedCredits ? 'Every credit is done' : `${total - passedCredits} credits to go`}</h2>
@@ -327,10 +384,11 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
           ) : guide ? (
             <Start key="start" terms={degree.terms.map(term => `Year ${term.year} ${term.season}`)} onNew={() => show('plan')} onClose={() => setGuide(false)}
               onTranscript={addTranscript}
+              onRecord={record.attempts.length > 0 ? () => { setGuide(false); setView('grades'); void addAttempts(record.attempts, state); } : undefined}
               onThrough={term => { toggleAll(map.nodes.filter(node => node.term <= term).map(node => node.id)); setGuide(false); }} />
           ) : (
             <motion.p key="map" className="planner-tip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
-              Tap every course you&apos;ve passed. White courses are open to you next, and the arrows show what each one leads to.
+              Tap every course you&apos;ve passed. The ones with a red border are open to you next, and the arrows show what each one leads to.
               {' '}<span className="legend"><Meter level="high" /> More bars mean more past students struggled.</span>
             </motion.p>
           )}
@@ -361,7 +419,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
           </div>
         )}
 
-        {view !== 'check' && <CourseBoard map={map} columns={columns} states={states} used={state.used} choices={state.choices} urgent={urgent}
+        {(view === 'map' || view === 'plan') && <CourseBoard map={map} columns={columns} states={states} used={state.used} choices={state.choices} urgent={urgent}
           trouble={new Map(wrong.map(({ id, why }) => [id, why]))} label={view === 'map' ? `${degree.major} degree map` : 'My semester plan'}
           onCard={view === 'map' ? togglePassed : setDetails} onDetails={setDetails}
           onColumn={view === 'map' ? toggleAll : undefined} onMove={view === 'plan' ? move : undefined} />}
@@ -375,15 +433,30 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
         )}
       </div>
 
-      {view === 'check' && (
-        <Checklist degree={degree} map={map} done={done} state={state} plan={plan} courses={courses} grades={grades} minors={minors} record={record}
-          onDetails={setDetails} onPlan={() => show('plan')} onText={addTranscript} onMinor={pickMinor} onAdd={planCourses}
-          onRemove={code => isPlanned(code) ? () => update(without([code])) : undefined}
-          onTick={id => update({ ticked: state.ticked.includes(id) ? state.ticked.filter(other => other !== id) : [...state.ticked, id] })}
+      {view === 'grades' && today && (
+        <MyGrades map={map} done={done} used={state.used} choices={state.choices} extra={state.extra} plan={plan} urgent={urgent!}
+          areas={degree.entry ? [] : coreProgress(map, done, courses)} courses={courses} grades={grades} record={record}
+          onOpen={setDetails} onPlan={() => show('plan')} onChecklist={() => show('check')} onText={addTranscript} onGrade={changeGrade}
           onRecord={change => keepRecord({ ...record, ...change })} onForget={() => keepRecord(NO_RECORD)} />
       )}
 
-      <div className="dock">
+      {view === 'check' && (
+        <Checklist degree={degree} map={map} done={done} state={state} plan={plan} courses={courses} grades={grades} minors={minors}
+          onDetails={setDetails} onPlan={() => show('plan')} onMinor={pickMinor} onAdd={planCourses}
+          onRemove={code => isPlanned(code) ? () => update(without([code])) : undefined}
+          onTick={id => update({ ticked: state.ticked.includes(id) ? state.ticked.filter(other => other !== id) : [...state.ticked, id] })} />
+      )}
+
+      <AnimatePresence>
+        {view === 'grades' && message && (
+          <motion.div className="toast" role="status" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
+            <p>{message}</p>
+            <button type="button" aria-label="Close" onClick={() => setMessage('')}><Icon name="close" /></button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {view !== 'grades' && <div className="dock">
         <div className="dock-bar" role="progressbar" aria-label="Credits passed" aria-valuemin={0} aria-valuemax={total} aria-valuenow={passedCredits}>
           <motion.span animate={{ scaleX: passedCredits / total }} initial={false} transition={{ type: 'spring', stiffness: 160, damping: 26 }} />
         </div>
@@ -399,7 +472,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
             : view === 'plan' ? <button type="button" className="button-light" onClick={() => show('check')}>What&apos;s left</button>
             : <button type="button" className="button-light" onClick={() => show('plan')}>See my plan</button>}
         </div>
-      </div>
+      </div>}
 
       <DetailsDialog id={details} names={names} onNames={loadNames} credits={passedCredits} map={map} courses={courses} core={core} grades={grades}
         why={details ? problemAt(wrong, details) : undefined}

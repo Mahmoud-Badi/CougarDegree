@@ -1,12 +1,14 @@
 export type Status = 'passed' | 'taking' | 'failed' | 'dropped';
 
-/** One attempt at a course */
-export type Attempt = { code: string; credits: number; grade?: string; status: Status; transfer: boolean };
+/** One attempt at a course. The term is "Fall 2024", and missing when the text does not say. */
+export type Attempt = { code: string; credits: number; grade?: string; status: Status; transfer: boolean; term?: string };
 
 export type Transcript = {
   attempts: Attempt[];
   /** UH's own numbers, when the transcript prints them */
   gpa?: number;
+  /** Lines that may name the student's major, the latest last */
+  programs: string[];
 };
 
 /** Grade points at UH. S, U, I and W carry none. */
@@ -20,7 +22,11 @@ const BEFORE = new RegExp(String.raw`(?:^|\s)((?!I\s)${GRADE})\s+\d+\.\d`);
 const LAST = new RegExp(String.raw`\s([ABCD][+-]?|F|W)\s*$`);
 const COURSE = /\b(?!FALL\b|TERM\b|YEAR\b|PAGE\b|ROOM\b)([A-Z]{3,4})[ \t-]*(\d{4})H?\b/g;
 
-const statusOf = (grade: string | undefined, printed: boolean): Status => {
+const TERM = /^\s*(?:(fall|spring|summer)\b\D{0,24}(20\d\d)|(20\d\d)\s+(fall|spring|summer))\b/i;
+const START = /beginning of \w* ?record|institution credit/i;
+
+/** What a grade means. Without one, a class with printed credits is in progress. */
+export const statusOf = (grade: string | undefined, printed: boolean): Status => {
   if (!grade) return printed ? 'taking' : 'passed';
   if (grade === 'I' || grade === 'IP') return 'taking';
   if (/^[WQ]/.test(grade)) return 'dropped';
@@ -33,10 +39,22 @@ const statusOf = (grade: string | undefined, printed: boolean): Status => {
  */
 export function readTranscript(text: string, known: { has(code: string): boolean }): Transcript {
   const attempts: Attempt[] = [];
+  const programs: string[] = [];
+  // transfer credit can sit under a semester too, so it only ends where UH's own record starts
+  let ownRecord = !START.test(text);
   let transfer = false;
+  let term: string | undefined;
   for (const line of text.replace(/\r/g, '').split('\n')) {
-    if (/transfer|test credit|credit by exam|advanced placement/i.test(line)) transfer = true;
-    else if (/^\s*((fall|spring|summer)\b.*\b20\d\d|20\d\d\s+(fall|spring|summer))\b/i.test(line) || /beginning of undergraduate|institution credit/i.test(line)) transfer = false;
+    const heading = line.match(TERM);
+    if (heading) {
+      const season = (heading[1] ?? heading[4]).toLowerCase();
+      term = `${season[0].toUpperCase()}${season.slice(1)} ${heading[2] ?? heading[3]}`;
+      if (ownRecord) transfer = false;
+    } else if (START.test(line)) {
+      ownRecord = true;
+      transfer = false;
+    } else if (/transfer|test credit|credit by exam|advanced placement/i.test(line)) transfer = true;
+    if (/\b(major|plan|program|degree)\b/i.test(line)) programs.push(line.trim());
     const found = [...line.toUpperCase().matchAll(COURSE)];
     found.forEach((match, i) => {
       const code = `${match[1]} ${match[2]}`;
@@ -48,12 +66,13 @@ export function readTranscript(text: string, known: { has(code: string): boolean
       attempts.push({
         code, grade, status: statusOf(grade, numbers.length > 0),
         credits: Number(numbers[0]) || Number(match[2][1]) || 0,
-        transfer: transfer || Boolean(grade?.startsWith('T'))
+        transfer: transfer || Boolean(grade?.startsWith('T')),
+        ...(term && { term })
       });
     });
   }
   const printed = [...text.matchAll(/cum(?:ulative)?\.?\s*GPA:?\s*(\d\.\d{2,3})/gi)].at(-1);
-  return { attempts, gpa: printed ? Number(printed[1]) : undefined };
+  return { attempts, gpa: printed ? Number(printed[1]) : undefined, programs };
 }
 
 /** What to do with each course once repeats are settled: one pass is enough */

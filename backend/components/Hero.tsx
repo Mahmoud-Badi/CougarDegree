@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { findMajors, type Major } from '@/lib/majors';
 import type { Shape } from '@/lib/shapes';
 import { Combobox } from './Combobox';
 import { ContinuePlan } from './ContinuePlan';
 import { HeroMap } from './HeroMap';
+import { Icon } from './Icon';
 import { useJson } from './useJson';
 
 type Props = { majors: Major[]; tour: { id: string; shape: Shape }[] };
@@ -38,7 +40,10 @@ export function Hero({ majors, tour }: Props) {
           onPick={m => { setPicked(m.id); router.push(`/major/${m.id}`); }}>
           {m => <><b>{m.major}</b> {m.degree}{m.track && <small>{m.track}</small>}</>}
         </Combobox>
-        <p>See what you can take next, how hard it was for past students and who taught it. Then plan the semesters you have left. Free, no account.</p>
+        <div>
+          <p>See what you can take next, how hard it was for past students and who taught it. Then plan the semesters you have left. Free, no account.</p>
+          <Link className="button-light" href="/my-grades"><Icon name="upload" /> Start with my transcript</Link>
+        </div>
       </div>
       <HeroMap id={shown.id} shape={shown.shape} />
       <div className="hero-foot">

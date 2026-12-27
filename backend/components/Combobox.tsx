@@ -17,12 +17,13 @@ type Props<T> = {
   empty: string;
   /** Show results before anything is typed */
   openOnFocus?: boolean;
+  autoFocus?: boolean;
   className?: string;
 };
 
 /** A text field with a list of results, usable with the keyboard and a screen reader */
 export function Combobox<T>(props: Props<T>) {
-  const { label, hideLabel, placeholder, find, keyOf, children, onPick, onActive, onText, onFocus, empty, openOnFocus, className } = props;
+  const { label, hideLabel, placeholder, find, keyOf, children, onPick, onActive, onText, onFocus, empty, openOnFocus, autoFocus, className } = props;
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
@@ -68,7 +69,7 @@ export function Combobox<T>(props: Props<T>) {
   return (
     <div className={`combo ${className ?? ''}`} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
       <label htmlFor={id} className={hideLabel ? 'sr-only' : undefined}>{label}</label>
-      <input ref={input} id={id} value={text} placeholder={placeholder} role="combobox" autoComplete="off" spellCheck={false}
+      <input ref={input} id={id} value={text} placeholder={placeholder} autoFocus={autoFocus} role="combobox" autoComplete="off" spellCheck={false}
         aria-expanded={showList} aria-controls={`${id}-list`} aria-autocomplete="list"
         aria-activedescendant={showList && results[active] ? `${id}-${active}` : undefined}
         onChange={event => change(event.target.value)} onKeyDown={onKeyDown} onPaste={onPaste}

@@ -72,6 +72,9 @@ export const passedOf = (states: RuleState[]) => states.reduce((sum, { rule, use
 
 const plain = (name: string) => name.toLowerCase().replace('&', 'and').replace('’', "'").replace(' studies', '');
 
+/** The minor a transcript names */
+export const minorNamed = (minors: Minor[], name: string) => minors.find(minor => !minor.major && plain(minor.name) === plain(name));
+
 export type Closest = { minor: Minor; covered: number };
 
 /** Minors the student could take, with the ones their courses already cover the most first */

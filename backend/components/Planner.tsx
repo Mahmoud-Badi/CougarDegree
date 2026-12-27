@@ -8,10 +8,10 @@ import type { GradesByCourse } from '@/lib/grades';
 import { findCourses, type CourseName } from '@/lib/majors';
 import { coreProgress } from '@/lib/checklist';
 import { EXAMPLE, EXAMPLE_PROFESSORS } from '@/lib/example';
-import { counts, placeCourses, type Minor } from '@/lib/minors';
+import { counts, minorNamed, placeCourses, type Minor } from '@/lib/minors';
 import { lowerFirst, plural, rowLabel, termName } from '@/lib/names';
-import { markPassed } from '@/lib/passed';
-import { addedIn, CREDIT_LIMITS, emptyState, fromQuery, startTerms, toQuery, type PlanState } from '@/lib/planState';
+import { codesIn, markPassed } from '@/lib/passed';
+import { addedIn, clearPassed, CREDIT_LIMITS, emptyState, fromQuery, startAfter, startTerms, toQuery, type PlanState } from '@/lib/planState';
 import { handoff, NO_RECORD, recordOf, withGrade, type StudentRecord } from '@/lib/record';
 import { applyMoves, cannotWait, loadIn, moveTargets, planRest, spreadOut, troubles, weightOf, type PlannedTerm, type Trouble, type When } from '@/lib/schedule';
 import { readTranscript, settle, type Attempt } from '@/lib/transcript';
@@ -113,7 +113,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     else if (kept.attempts.length > 0 && start.done.length > 0) setView('grades');
     if (query.has('example') || query.get('from') === 'transcript') {
       setGuide(false);
-      void addAttempts(kept.attempts, start);
+      void addAttempts(kept, start);
     }
     if (location.search) history.replaceState(null, '', location.pathname);
     if (passed) void addCourses(passed.split('_').map(code => code.replace(/(\d{4})$/, ' $1')), start);
@@ -153,8 +153,10 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     } catch { /* private window: nothing is remembered */ }
   }
 
-  async function addCourses(codes: string[], from: PlanState = state, note = '') {
-    const all = await loadJson<Courses>('/data/courses.json').catch(() => courses);
+  async function addCourses(codes: string[], from: PlanState = state, note = '', core: Record<string, string[]> = {}) {
+    const catalog = await loadJson<Courses>('/data/courses.json').catch(() => courses);
+    // the core areas on a transcript are the ones UH counted, so they win over the catalog's
+    const all = { ...catalog, ...Object.fromEntries(Object.entries(core).filter(([code]) => code in catalog).map(([code, areas]) => [code, { ...catalog[code], core: areas }])) };
     const map = buildDegreeMap(withAdded(degree, from.added, all), all, from.choices, {}, from.used);
     const { rows, used, choices, half, extra } = markPassed(map, all, codes, new Set(from.done), from.used);
     setState({
@@ -177,19 +179,24 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
   function addText(text: string, courseNames: CourseName[] | null = names, atLeast = 2): boolean {
     const transcript = readTranscript(text, courseNames ? new Set(courseNames.map(([code]) => code)) : { has: () => true });
     if (new Set(transcript.attempts.map(attempt => attempt.code)).size < atLeast) return false;
-    if (transcript.attempts.some(attempt => attempt.grade)) keepRecord(recordOf(transcript, record));
-    void addAttempts(transcript.attempts, state);
+    const read = recordOf(transcript, record);
+    if (transcript.attempts.some(attempt => attempt.grade)) keepRecord(read);
+    void addAttempts(read, state);
     return true;
   }
 
   /** Marks what a transcript passed. Classes of this semester count as passed in the plan. */
-  function addAttempts(attempts: Attempt[], from: PlanState) {
+  async function addAttempts({ attempts, minor }: StudentRecord, from: PlanState) {
     const { passed, taking, failed, dropped } = settle(attempts);
     const skipped = [...failed, ...dropped];
-    return addCourses([...passed, ...taking], from, [
-      taking.length > 0 ? `Counting ${list(taking)} as passed, since you are taking ${taking.length > 1 ? 'them' : 'it'} now.` : '',
-      skipped.length > 0 ? `Left out ${list(skipped)}, failed or dropped.` : ''
-    ].filter(Boolean).join(' '));
+    const few = (codes: string[]) => codes.length > 3 ? `${codes.length} classes` : list(codes);
+    const { state: base, others } = clearPassed(mapOf(from), from, new Set(attempts.map(attempt => attempt.code)));
+    const found = minor && !from.minor ? minorNamed(await loadJson<Minor[]>('/data/minors.json').catch(() => []), minor) : undefined;
+    const start = startAfter(attempts.filter(attempt => attempt.status === 'taking').map(attempt => attempt.term), base);
+    return addCourses([...passed, ...taking, ...others], { ...base, start, minor: from.minor ?? found?.id ?? null }, [
+      taking.length > 0 ? `Counting ${few(taking)} in progress as passed.` : '',
+      skipped.length > 0 ? `Left out ${few(skipped)}, failed or dropped.` : ''
+    ].filter(Boolean).join(' '), Object.fromEntries(attempts.flatMap(({ code, core }) => core ? [[code, core]] : [])));
   }
 
   /** The map follows when a grade is corrected: a class that passed now fills its row, one that did not leaves it */
@@ -198,7 +205,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     keepRecord(next);
     const { passed, taking } = settle(next.attempts);
     const counted = [...passed, ...taking].includes(attempt.code);
-    const row = map.nodes.find(node => done.has(node.id) && (state.used[node.id] ? state.used[node.id] === attempt.code : node.codes.includes(attempt.code)));
+    const row = map.nodes.find(node => done.has(node.id) && codesIn(node, state.used).includes(attempt.code));
     if (counted && !row) void addCourses([attempt.code]);
     else if (!counted) {
       const { [row?.id ?? '']: _, ...used } = state.used;
@@ -323,7 +330,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     ];
 
   const openCourses = map.nodes.filter(node => node.item.options && open.has(node.id));
-  const codes = passedRows.flatMap(id => state.used[id] ? [state.used[id]] : map.byId.get(id)!.codes);
+  const codes = passedRows.flatMap(id => codesIn(map.byId.get(id)!, state.used));
   const cores = passedRows.filter(id => !state.used[id]).flatMap(id => map.byId.get(id)!.item.core ?? []);
 
   return (
@@ -384,7 +391,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
           ) : guide ? (
             <Start key="start" terms={degree.terms.map(term => `Year ${term.year} ${term.season}`)} onNew={() => show('plan')} onClose={() => setGuide(false)}
               onTranscript={addTranscript}
-              onRecord={record.attempts.length > 0 ? () => { setGuide(false); setView('grades'); void addAttempts(record.attempts, state); } : undefined}
+              onRecord={record.attempts.length > 0 ? () => { setGuide(false); setView('grades'); void addAttempts(record, state); } : undefined}
               onThrough={term => { toggleAll(map.nodes.filter(node => node.term <= term).map(node => node.id)); setGuide(false); }} />
           ) : (
             <motion.p key="map" className="planner-tip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>

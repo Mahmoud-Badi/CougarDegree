@@ -63,11 +63,13 @@ This measures grades, not hours. A small upper-level class can look easier than 
 
 A transcript is read in the browser with pdf.js and is not sent anywhere. The reader takes the course, credits and grade from each line: failed and dropped courses are left out, courses in progress count as passed for the plan, and a course that is already on the map is not counted twice. Grades stay in the browser's storage and are never part of a shared link.
 
-Transcripts do not name professors. UH's grade records do, by course and semester, so [`grades.py`](importer/grades.py) also writes who taught what and when. In 14,468 of 18,858 course and semester pairs there was one professor, and the site fills in the name. In the rest the student picks from the ones who taught it. The records end in Spring 2026, so later professors are typed in.
+UH's transcript also names the instructors, the core areas a course counts for, repeats and the minor, and all of it is used. A science lecture and its lab fill one row together, and the plan starts after the semester that is in progress.
+
+When a text has no instructors, UH's grade records fill the gap. [`grades.py`](importer/grades.py) writes who taught what and when. In 14,468 of 18,858 course and semester pairs there was one professor, and the site fills in the name. In the rest the student picks one. The records end in Spring 2026.
 
 A grade is compared with the average that professor gave, or the course average when the professor is not known.
 
-The reader was tested on made-up transcripts, including a copy-protected PDF and a two-column page, but not on a real one from UH yet. So it checks itself: when the classes it read do not add up to the GPA the transcript prints, it says so, and any grade can be corrected by hand.
+The reader was checked line by line against one real UH transcript, which is not in this repo. The tests use made-up ones in the same layout. It also checks itself: when the classes it read do not add up to the GPA and credits the transcript prints, it says so, and any grade can be corrected by hand.
 
 ### Tests
 

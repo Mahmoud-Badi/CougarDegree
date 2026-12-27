@@ -56,7 +56,7 @@ export function ClassList(props: Props) {
               {list.map(({ term, attempts, own }) => (
                 <li key={term ?? 'before'} data-now={attempts.some(a => a.status === 'taking') || undefined}>
                   <h3>{term ?? (attempts.every(a => a.transfer) ? 'Transfer and test credit' : 'Your classes')}
-                    <span>{own.hours > 0 ? `${show(own.gpa)} GPA, ` : attempts.some(a => a.status === 'taking') ? 'In progress, ' : ''}{plural(attempts.reduce((sum, a) => sum + a.credits, 0), 'credit')}</span></h3>
+                    <span>{own.hours > 0 ? `${show(own.gpa)} GPA, ` : attempts.some(a => a.status === 'taking') ? 'In progress, ' : ''}{plural(attempts.reduce((sum, a) => sum + (a.repeated || (a.status !== 'passed' && a.status !== 'taking') ? 0 : a.credits), 0), 'credit')}</span></h3>
                   <ul className="classes">{attempts.map((attempt, i) => row(attempt, i))}</ul>
                 </li>
               ))}
@@ -71,11 +71,11 @@ export function ClassList(props: Props) {
 }
 
 function ClassRow({ attempt, withTerm, courses, grades, professors, taught, picked, countsAs, onOpen, onProfessor, onGrade }: Props & { attempt: Attempt; withTerm: boolean }) {
-  const { code, grade, status, credits, term, transfer } = attempt;
-  const teacher = teacherOf(attempt, taught, picked);
+  const { code, grade, status, credits, term, transfer, title, repeated } = attempt;
+  const teacher = teacherOf(attempt, taught, picked, professors[code]);
   const compared = compare(attempt, teacher, grades, professors);
   const slot = countsAs(attempt);
-  const notes = [withTerm && (term ?? (transfer ? 'Transfer' : '')), plural(credits, 'credit'), slot].filter(Boolean);
+  const notes = [withTerm && (term ?? (transfer ? 'Transfer' : '')), plural(credits, 'credit'), repeated && status === 'passed' ? 'repeated, so it counts once' : slot].filter(Boolean);
   return (
     <li className="class">
       <label className="grade" data-tone={toneOf(attempt)} title="Change this grade">
@@ -88,7 +88,8 @@ function ClassRow({ attempt, withTerm, courses, grades, professors, taught, pick
         </select>
       </label>
       <div className="class-name">
-        <button type="button" className="link" onClick={() => onOpen(code)}><b>{code}</b> {courses[code]?.title}</button>
+        {title ? <span><b>{code}</b> {title}</span>
+          : <button type="button" className="link" onClick={() => onOpen(code)}><b>{code}</b> {courses[code]?.title}</button>}
         <small>{notes.join(', ')}</small>
       </div>
       <TeacherOf attempt={attempt} teacher={teacher} past={professors[code] ?? []} onPick={name => onProfessor(attemptKey(attempt), name)} />
@@ -101,7 +102,7 @@ function TeacherOf({ attempt, teacher, past, onPick }: { attempt: Attempt; teach
   const id = useId();
   const [typed, setTyped] = useState('');
   if (attempt.transfer) return <div className="teacher"><small>Taken before UH</small></div>;
-  if (teacher.source === 'only') return <div className="teacher"><span>{teacher.name}</span></div>;
+  if (teacher.source === 'only' || teacher.source === 'printed') return <div className="teacher"><span>{teacher.name}</span></div>;
   if (teacher.options.length > 1) {
     return (
       <div className="teacher">

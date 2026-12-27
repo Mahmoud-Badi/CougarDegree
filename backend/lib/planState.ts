@@ -1,5 +1,7 @@
 import type { DegreeMap } from './degreeMap';
 import { termName } from './names';
+import { codesIn } from './passed';
+import { termOrder } from './report';
 import type { Moves, When } from './schedule';
 import type { Season } from './types';
 
@@ -111,6 +113,29 @@ export function fromQuery(map: DegreeMap, query: URLSearchParams, today: Date): 
     if (term) state.moves[node.id] = termName({ season: term[1] as Season, year: Number(term[2]) });
   }
   return state;
+}
+
+/** The plan starts after the semester a student is registered for */
+export function startAfter(taking: (string | undefined)[], { start, summers }: Pick<PlanState, 'start' | 'summers'>): When {
+  const last = taking.flatMap(term => term ?? []).sort((a, b) => termOrder(b) - termOrder(a))[0];
+  if (!last || termOrder(last) < termOrder(termName(start))) return start;
+  const [season, year] = last.split(' ');
+  if (season === 'Fall') return { season: 'Spring', year: Number(year) + 1 };
+  return { season: season === 'Spring' && summers ? 'Summer' : 'Fall', year: Number(year) };
+}
+
+/**
+ * Takes the passed courses off the map, so a new transcript finds the best rows for all of them again.
+ * Returns the ones the transcript does not mention, to put back. Plans for open rows stay.
+ */
+export function clearPassed(map: DegreeMap, state: PlanState, mentioned: ReadonlySet<string>): { state: PlanState; others: string[] } {
+  const done = new Set(state.done);
+  const named = map.nodes.filter(node => done.has(node.id) && codesIn(node, state.used).length > 0);
+  const cleared = new Set(named.map(node => node.id));
+  return {
+    state: { ...state, done: state.done.filter(id => !cleared.has(id)), used: Object.fromEntries(Object.entries(state.used).filter(([id]) => !cleared.has(id))), extra: [] },
+    others: [...new Set([...named.flatMap(node => state.used[node.id] ? [state.used[node.id]] : node.codes), ...state.extra])].filter(code => !mentioned.has(code))
+  };
 }
 
 /** Terms offered in the "start in" menu */

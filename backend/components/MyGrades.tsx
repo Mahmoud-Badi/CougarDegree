@@ -6,7 +6,8 @@ import type { DegreeMap, Node } from '@/lib/degreeMap';
 import { levelOf, type GradesByCourse, type Professor, type Taught } from '@/lib/grades';
 import { show } from '@/lib/gpa';
 import { plural, rowLabel, termName } from '@/lib/names';
-import { compare, earned, semesters, standingOf, subjects, teacherOf, unfinished } from '@/lib/report';
+import { codesIn } from '@/lib/passed';
+import { compare, dropsOf, earned, semesters, standingOf, subjects, teacherOf, unfinished } from '@/lib/report';
 import { mismatch, type StudentRecord } from '@/lib/record';
 import { weightOf, type PlannedTerm } from '@/lib/schedule';
 import { lowGrades, type Attempt } from '@/lib/transcript';
@@ -48,7 +49,7 @@ type Records = { professors: Record<string, Professor[]>; taught: Record<string,
 /** Who taught what, only for the subjects on this transcript */
 function useRecords(attempts: Attempt[]): Records | null {
   const [records, setRecords] = useState<Records | null>(null);
-  const key = [...new Set(attempts.filter(a => !a.transfer).map(a => a.code.split(' ')[0]))].sort().join();
+  const key = [...new Set(attempts.filter(a => !a.transfer && !a.title).map(a => a.code.split(' ')[0]))].sort().join();
   useEffect(() => {
     let current = true;
     const load = async <T,>(folder: string): Promise<Record<string, T>> => Object.assign({}, ...await Promise.all(
@@ -93,14 +94,14 @@ export function MyGrades(props: Props) {
   const total = creditsOf(map.nodes);
 
   const list = semesters(attempts).filter(semester => semester.term && semester.own.hours > 0);
-  const compared = records ? attempts.flatMap(a => compare(a, teacherOf(a, records.taught, record.professors), grades, records.professors) ?? []) : [];
+  const compared = records ? attempts.flatMap(a => compare(a, teacherOf(a, records.taught, record.professors, records.professors[a.code]), grades, records.professors) ?? []) : [];
   const above = compared.filter(({ mine, usual }) => mine >= usual).length;
   const own = subjects(attempts);
   const low = lowGrades(attempts);
   const again = unfinished(attempts);
-  const dropped = attempts.filter(a => a.status === 'dropped' && !a.transfer).length;
+  const dropped = dropsOf(attempts, record.drops);
   const off = mismatch(record);
-  const nodeOf = new Map(doneNodes.flatMap(node => (used[node.id] ? [used[node.id]] : node.codes).map(code => [code, node] as const)));
+  const nodeOf = new Map(doneNodes.flatMap(node => codesIn(node, used).map(code => [code, node] as const)));
   const label = (node: Node) => used[node.id] ?? (rowLabel(node, choices[node.id]) || node.title);
   const missing = areas.filter(area => area.passed < area.credits);
   const soon = map.nodes.filter(node => urgent.has(node.id));
@@ -114,7 +115,7 @@ export function MyGrades(props: Props) {
             <h2>{passed} of {total} credits</h2>
             <ul className="key">
               <li data-passed>{passed} passed</li>
-              {now > 0 && <li data-taking>{now} this semester</li>}
+              {now > 0 && <li data-taking>{now} in progress</li>}
               <li data-left>{total - passed - now} left</li>
             </ul>
             <p>{standingOf(earned(attempts))}{plan.length > 0 ? `, on track for ${termName(plan.at(-1)!)}` : ''}</p>
@@ -142,8 +143,11 @@ export function MyGrades(props: Props) {
         </div>
       </section>
 
+      {record.printed !== undefined && !attempts.some(a => a.term) && (
+        <p className="alert" role="status"><b>Add your transcript again.</b> The site now reads semesters, professors and your minor from it. <Link href="/my-grades">Read it again</Link></p>
+      )}
       {off && (
-        <p className="alert" role="status"><b>Check the grades below.</b> Your transcript prints a {show(off.printed)} GPA, but the classes read here make {show(off.counted)}. A class may be missing or read wrong. Tap a grade to fix it.</p>
+        <p className="alert" role="status"><b>Check the grades below.</b> Your transcript prints a {show(off.printed)} GPA{off.printedHours !== undefined && ` from ${off.printedHours} credits`}, but the classes read here make {show(off.counted)}{off.printedHours !== undefined && ` from ${off.countedHours}`}. A class may be missing or read wrong. Tap a grade to fix it.</p>
       )}
 
       <section>
@@ -153,6 +157,7 @@ export function MyGrades(props: Props) {
             <ClassList attempts={attempts} courses={courses} grades={grades} {...records} picked={record.professors ?? {}}
               countsAs={attempt => {
                 if (attempt.status !== 'passed' && attempt.status !== 'taking') return undefined;
+                if (attempt.title) return 'ask your advisor what it counts for';
                 const node = nodeOf.get(attempt.code);
                 return node ? node.item.options ? undefined : `counts as ${node.title}` : extra.includes(attempt.code) ? 'not on this degree plan' : undefined;
               }}
@@ -163,7 +168,7 @@ export function MyGrades(props: Props) {
               }}
               onGrade={onGrade} />
           ) : <div className="skeletons" aria-busy="true"><span className="sr-only">Loading your classes</span>{[0, 1, 2, 3].map(i => <i key={i} />)}</div>}
-          <p className="fine">Transcripts don&apos;t name professors. They come from UH&apos;s grade records, which go from Fall 2021 to Spring 2026, so check them. The scale shows your grade as a dot and the average grade as a line. Tap a grade to correct it.</p>
+          <p className="fine">Professors come from your transcript. If it doesn&apos;t name one, they come from UH&apos;s grade records, which go from Fall 2021 to Spring 2026. The scale shows your grade as a dot and the average grade as a line. Tap a grade to correct it.</p>
         </div>
       </section>
 
@@ -203,13 +208,14 @@ export function MyGrades(props: Props) {
               <ul className="chips">{soon.slice(0, 6).map(node => <li key={node.id}><button type="button" onClick={() => onOpen(node.id)}>{label(node)}</button></li>)}</ul></div>
           )}
           {missing.length > 0 && (
-            <div><h3>Core curriculum</h3><p>{missing.length} of {areas.length} areas are still open.</p>
+            <div><h3>Core curriculum</h3><p>{record.coreDone ? 'Your transcript says your core is complete, but these are open on this map. Ask your advisor before you take them.' : `${missing.length} of ${areas.length} areas are still open.`}</p>
               <ul className="chips">{missing.map(area => {
                 const row = area.rows.find(node => !done.has(node.id));
                 return <li key={area.area}><button type="button" onClick={() => row && onOpen(row.id)}>{area.name} <span>{area.credits - area.passed}</span></button></li>;
               })}</ul></div>
           )}
-          {dropped > 0 && <div><h3>W grades</h3><p>You have used {dropped} of the 6 that UH allows in a degree.</p></div>}
+          {record.coreDone && missing.length === 0 && <div><h3>Core curriculum</h3><p>Done. Your transcript marks it as completed.</p></div>}
+          {dropped > 0 && <div><h3>W grades</h3><p>{dropped < 6 ? `You have used ${dropped} of the 6 drops that UH allows in a degree.` : 'You have used all 6 drops that UH allows in a degree, so plan to finish every class you start. Ask your advisor to confirm.'}</p></div>}
           <button type="button" className="text-button" onClick={onChecklist}>Everything else is in the checklist <Icon name="arrow" /></button>
         </div>
       </section>

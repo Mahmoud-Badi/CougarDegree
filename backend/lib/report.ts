@@ -1,6 +1,7 @@
 import { gpaOf, type Gpa } from './gpa';
 import type { GradesByCourse, Professor, Taught } from './grades';
 import type { Major } from './majors';
+import { labOf } from './passed';
 import { POINTS, type Attempt } from './transcript';
 
 /** What the transcript page says about one student. Everything here runs on their device. */
@@ -34,15 +35,30 @@ export const attemptKey = ({ code, term }: Pick<Attempt, 'code' | 'term'>) => `$
 
 export type Teacher = {
   name?: string;
-  /** "picked" by the student, or the "only" one UH has on record for that semester */
-  source?: 'picked' | 'only';
+  /** "printed" on the transcript, "picked" by the student, or the "only" one UH has on record for that semester */
+  source?: 'printed' | 'picked' | 'only';
   /** Who else it can be */
   options: string[];
 };
 
-/** Transcripts do not name professors. UH's grade records do, by course and semester. */
-export function teacherOf(attempt: Attempt, taught: Record<string, Taught>, picked: Record<string, string> = {}): Teacher {
+const nameParts = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’.]/g, '').split(/[^a-z]+/).filter(part => part && !/^(jr|sr|ii|iii|iv)$/.test(part));
+
+/** Transcripts print "Daniel Edward Biediger" where the grade records say "Daniel Biediger" */
+export function sameProfessor(printed: string, recorded: string): boolean {
+  const [long, short] = [nameParts(printed), nameParts(recorded)];
+  return short.length > 1 && short[0] === long[0] && short.at(-1) === long.at(-1) && short.every(part => long.includes(part));
+}
+
+/**
+ * UH's transcript names the instructors. Other lists do not, but UH's grade records say who taught a
+ * course in each semester. "known" are the professors with grades on record for it.
+ */
+export function teacherOf(attempt: Attempt, taught: Record<string, Taught>, picked: Record<string, string> = {}, known: Professor[] = []): Teacher {
   const options = attempt.term && !attempt.transfer ? taught[attempt.code]?.[attempt.term] ?? [] : [];
+  if (attempt.instructors?.length) {
+    const recorded = [...options, ...known.map(({ name }) => name)];
+    return { name: attempt.instructors.map(name => recorded.find(other => sameProfessor(name, other)) ?? name).join(', '), source: 'printed', options };
+  }
   const own = picked[attemptKey(attempt)];
   if (own) return { name: own, source: 'picked', options };
   return options.length === 1 ? { name: options[0], source: 'only', options } : { options };
@@ -77,6 +93,13 @@ export function unfinished(attempts: Attempt[]): Attempt[] {
   return [...new Map(attempts.filter(a => !settled.has(a.code)).map(a => [a.code, a])).values()];
 }
 
+/** Drops toward UH's limit of six. A lecture and its lab dropped together are one. The transcript's own number wins when it fits. */
+export function dropsOf(attempts: Attempt[], printed?: number): number {
+  const dropped = attempts.filter(a => a.status === 'dropped' && !a.transfer);
+  const labs = dropped.filter(lab => dropped.some(other => other !== lab && other.code !== lab.code && other.term === lab.term && labOf(other.code) === lab.code));
+  return printed !== undefined && printed > 0 && printed <= dropped.length ? printed : dropped.length - labs.length;
+}
+
 /** Credits of everything passed, each course once */
 export const earned = (attempts: Attempt[]) =>
   [...new Map(attempts.filter(a => a.status === 'passed').map(a => [a.code, a.credits])).values()].reduce((sum, credits) => sum + credits, 0);
@@ -91,7 +114,7 @@ const COLLEGE = / (nat|natural) (sci|science|sciences) (and )?(math|mathematics)
 
 /** The major a transcript names, if it names one UH has a plan for. The latest "Plan" or "Major" line wins. */
 export function guessMajor<T extends Major>(programs: string[], majors: T[]): T | undefined {
-  const lines = programs.toReversed().filter(line => !/transfer|applied toward/i.test(line)).map(line => plain(line).replace(COLLEGE, ' '));
+  const lines = programs.toReversed().filter(line => !/transfer|applied toward|\bminor\b/i.test(line)).map(line => plain(line).replace(COLLEGE, ' '));
   const sure = lines.filter(line => / (plan|major) /.test(line));
   for (const line of [...sure, ...lines]) {
     const named = majors.filter(m => line.includes(plain(m.major)));

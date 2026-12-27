@@ -32,8 +32,8 @@ export function coreProgress(map: DegreeMap, done: ReadonlySet<string>, courses:
   };
   for (const node of map.nodes) if (node.item.core) put(node, [same(node.item.core)]);
   for (const node of map.nodes) if (!node.item.core) put(node, node.codes.flatMap(code => courses[code]?.core?.map(same) ?? []));
-  // some science maps leave the science core as an open row
-  for (const node of map.nodes) if (!node.item.core && /natural science|science lecture/i.test(node.title)) put(node, ['30']);
+  // some science maps leave the science core as an open row. Passed ones count first, since any of them will do.
+  for (const node of map.nodes.toSorted((a, b) => Number(done.has(b.id)) - Number(done.has(a.id)))) if (!node.item.core && /natural science|science lecture/i.test(node.title)) put(node, ['30']);
   return areas.filter(area => area.rows.length > 0).map(area => {
     const credits = Math.min(area.credits, area.credits - open(area));
     return { ...area, credits, passed: Math.min(credits, area.rows.reduce((sum, node) => sum + (done.has(node.id) ? node.credits : 0), 0)) };

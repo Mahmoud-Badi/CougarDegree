@@ -12,6 +12,15 @@ export type Match = {
   extra: string[];
 };
 
+/** "GEOL 1103" is the lab of "GEOL 1303" */
+export const labOf = (code: string) => code.replace(/^(\w+ \d)\d/, '$11');
+/** "Approved Natural Science Lecture and Lab" takes two courses in one row */
+const takesLab = (node: Node) => !node.item.options && /natural science/i.test(node.title) && /\blab/i.test(node.title);
+
+/** The courses in a row. An open row with a lecture and a lab goes by the name of the lecture. */
+export const codesIn = (node: Node, used: Record<string, string>): string[] =>
+  !used[node.id] ? node.codes : takesLab(node) ? [used[node.id], labOf(used[node.id])] : [used[node.id]];
+
 /** "COSC Advanced Elective" takes COSC courses from 3000 up */
 function fitsSlot(node: Node, code: string, courses: Courses): boolean {
   if (node.item.options || node.item.core) return false;
@@ -54,6 +63,11 @@ export function matchCourses(map: DegreeMap, courses: Courses, passed: string[],
     match.choices[node.id] = option;
     fill(node, node.item.options![option]);
   }
+  for (const node of free.filter(takesLab)) {
+    const lecture = left.find(code => labOf(code) !== code && left.includes(labOf(code)) && courses[code]?.core?.includes('30')
+      && courses[code].credits + (courses[labOf(code)]?.credits ?? 0) >= node.credits);
+    if (lecture) fill(node, [lecture, labOf(lecture)]);
+  }
   for (const code of [...left]) {
     const pair = free.flatMap(node => node.item.options ?? []).find(codes => codes.includes(code));
     if (pair) {
@@ -89,7 +103,7 @@ export type Marked = Pick<Match, 'half' | 'extra'> & {
  */
 export function markPassed(map: DegreeMap, courses: Courses, passed: string[], done: ReadonlySet<string>, used: Record<string, string>): Marked {
   const isOpen = (id: string) => !map.byId.get(id)!.item.options;
-  const counted = new Set(map.nodes.filter(node => done.has(node.id)).flatMap(node => used[node.id] ? [used[node.id]] : node.codes));
+  const counted = new Set(map.nodes.filter(node => done.has(node.id)).flatMap(node => codesIn(node, used)));
   // a course the student had planned for an open row passes that row
   const planned = map.nodes.filter(node => !done.has(node.id) && used[node.id] && passed.includes(used[node.id]));
   planned.forEach(node => counted.add(used[node.id]));

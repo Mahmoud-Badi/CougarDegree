@@ -77,7 +77,7 @@ export function TranscriptStart({ majors }: { majors: Major[] }) {
         ) : (
           <motion.section key="major" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .25 }}>
             <h1>{major ? 'Is this your major?' : "What's your major?"}</h1>
-            <p className="lead" role="status">Found {plural(record.attempts.length, 'course')}{terms > 0 && ` over ${plural(terms, 'semester')}`}{record.gpa !== undefined && ` and a ${show(record.gpa)} GPA`}.</p>
+            <p className="lead" role="status">Found {record.attempts.length} {record.attempts.length === 1 ? 'class' : 'classes'}{terms > 0 && ` over ${plural(terms, 'semester')}`}{record.gpa !== undefined && ` and a ${show(record.gpa)} GPA`}.{record.minor && ` Your minor is ${record.minor}.`}</p>
             {major && (
               <div className="found-major">
                 <div><b>{major.major}</b><span>{major.degree}{major.track && `, ${major.track}`}, {major.credits} credits</span></div>

@@ -1,4 +1,5 @@
 import type { DegreeMap, Node } from './degreeMap';
+import type { Attempt } from './transcript';
 import type { Courses } from './types';
 
 export type Match = {
@@ -16,6 +17,23 @@ export type Match = {
 export const labOf = (code: string) => code.replace(/^(\w+ \d)\d/, '$11');
 /** "Approved Natural Science Lecture and Lab" takes two courses in one row */
 const takesLab = (node: Node) => !node.item.options && /natural science/i.test(node.title) && /\blab/i.test(node.title);
+
+/** A list without some codes, one copy for each: an ensemble taken four times is in it four times */
+function without(list: string[], codes: Iterable<string>): string[] {
+  const left = [...list];
+  for (const code of codes) if (left.includes(code)) left.splice(left.indexOf(code), 1);
+  return left;
+}
+
+/**
+ * The passed courses again, for every other time they count. Ensembles, studios and lessons are on some maps
+ * many times. Anywhere else a second pass is a repeat for a better grade, and gives no new credit.
+ */
+export function timesAgain(map: DegreeMap, attempts: Attempt[]): string[] {
+  const rows = Map.groupBy(map.nodes.flatMap(node => node.item.options?.flat() ?? []), code => code);
+  const taken = Map.groupBy(attempts.filter(a => !a.repeated && (a.status === 'passed' || a.status === 'taking')), a => a.code);
+  return [...taken].flatMap(([code, list]) => Array<string>(Math.max(0, Math.min(list.length, rows.get(code)?.length ?? 0) - 1)).fill(code));
+}
 
 /** The courses in a row. An open row with a lecture and a lab goes by the name of the lecture. */
 export const codesIn = (node: Node, used: Record<string, string>): string[] =>
@@ -47,7 +65,7 @@ export function matchCourses(map: DegreeMap, courses: Courses, passed: string[],
   const fill = (node: Node, codes: string[]) => {
     match.rows[node.id] = codes;
     free.splice(free.indexOf(node), 1);
-    left = left.filter(code => !codes.includes(code));
+    left = without(left, codes);
   };
 
   // the option the map already uses first, so "3367 or 3366" and "3368 or 3367" do not steal from each other
@@ -103,11 +121,11 @@ export type Marked = Pick<Match, 'half' | 'extra'> & {
  */
 export function markPassed(map: DegreeMap, courses: Courses, passed: string[], done: ReadonlySet<string>, used: Record<string, string>): Marked {
   const isOpen = (id: string) => !map.byId.get(id)!.item.options;
-  const counted = new Set(map.nodes.filter(node => done.has(node.id)).flatMap(node => codesIn(node, used)));
+  const counted = map.nodes.filter(node => done.has(node.id)).flatMap(node => codesIn(node, used));
   // a course the student had planned for an open row passes that row
   const planned = map.nodes.filter(node => !done.has(node.id) && used[node.id] && passed.includes(used[node.id]));
-  planned.forEach(node => counted.add(used[node.id]));
-  const left = passed.filter(code => code in courses && !counted.has(code));
+  planned.forEach(node => counted.push(used[node.id]));
+  const left = without(passed.filter(code => code in courses), counted);
 
   const held = new Set([...done, ...planned.map(node => node.id)]);
   const nameless = new Set([...done].filter(id => isOpen(id) && !used[id]));

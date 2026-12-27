@@ -3,7 +3,7 @@ import { courses, degrees, majors, minors } from './data';
 import { coreProgress } from './checklist';
 import { buildDegreeMap } from './degreeMap';
 import { minorNamed } from './minors';
-import { matchCourses, markPassed } from './passed';
+import { matchCourses, markPassed, timesAgain } from './passed';
 import { clearPassed, emptyState, startAfter } from './planState';
 import { mismatch, recordOf } from './record';
 import { dropsOf, guessMajor, sameProfessor, semesters, teacherOf } from './report';
@@ -167,4 +167,41 @@ test('reading a new transcript places everything again and keeps what it does no
   const cleared = clearPassed(map, state, new Set(attempts.map(a => a.code)));
   expect(cleared.state).toMatchObject({ done: [], used: {}, extra: [] });
   expect(cleared.others.sort()).toEqual(['ARTH 1300', 'PSYC 2301']);
+});
+
+test('transfer credit counts as the UH course, not as the one from the other school', () => {
+  const { attempts } = readTranscript(`
+Transfer Credits
+Transfer Credit from Houston Community College
+Applied Toward NSM Undergraduate Program
+ENGL 1301 Composition I 3.000 A
+Transferred to Term FA 2024 as
+ENGL 1301 First Year Writing I 3.000 T
+BIOL 1406 Biology for Science Majors I 4.000 B
+Transferred to Term FA 2024 as
+BIOL 1306 Biology for Science Majors I 3.000 T
+SPCH 1311 Intro to Speech 3.000 B
+Transferred to Term FA 2024 as
+COMM ELEC Communication Elec 3.000 T
+Beginning of Undergraduate Record
+FA 2024
+Plan: Computer Science, BS Major
+COSC 1336 Computer Science & Program 3.000 3.000 B 9.000
+MATH 2413 Calculus I 4.000 4.000 A 16.000`, known);
+  expect(attempts.map(a => [a.code, a.credits, a.transfer, a.term])).toEqual([
+    ['ENGL 1301', 3, true, undefined], ['BIOL 1306', 3, true, undefined], ['COMM ELEC', 3, true, undefined],
+    ['COSC 1336', 3, false, 'Fall 2024'], ['MATH 2413', 4, false, 'Fall 2024']
+  ]);
+  expect(recordOf({ attempts, programs: [] })).toMatchObject({ gpa: 3.571, hours: 7 }); // no transfer grades in it
+});
+
+test('a year in a title is not a course, and a repeat for a better grade counts once', () => {
+  const { attempts } = readTranscript('FA 2023\nHIST 2312 Western Civilization from 1450 3.000 3.000 B 9.000\nInstructor: Ada Lane', known);
+  expect(attempts).toEqual([expect.objectContaining({ code: 'HIST 2312', grade: 'B', credits: 3, instructors: ['Ada Lane'] })]);
+
+  const music = buildDegreeMap(degrees.find(d => d.id === 'percussion-performance-bm')!, courses);
+  const taken = (grade: string) => ({ code: 'MUSI 4120', credits: 1, grade, status: 'passed' as const, transfer: false });
+  expect(timesAgain(music, [taken('A'), taken('A'), taken('A')])).toEqual(['MUSI 4120', 'MUSI 4120']);
+  expect(timesAgain(music, [{ ...taken('D'), repeated: true }, taken('A')])).toEqual([]);
+  expect(timesAgain(map, [taken('A'), taken('A')])).toEqual([]); // not on this map at all
 });

@@ -71,6 +71,8 @@ export function readTranscript(text: string, known: { has(code: string): boolean
   let term: string | undefined;
   let naming = false; // more instructors can follow, one on each line
   let minor: string | undefined;
+  let since = 0; // the first row after the last "Transferred to Term"
+  let moved = false;
   for (const line of text.replace(/\r/g, '').split('\n')) {
     const last = attempts.at(-1);
     const instructor = line.match(/^\s*instructors?:\s*(.*)$/i);
@@ -78,6 +80,14 @@ export function readTranscript(text: string, known: { has(code: string): boolean
     naming = Boolean(instructor) || naming && NAME.test(name) && !NOT_A_NAME.test(name);
     if (naming) {
       if (last && name && !/^(staff|tba|to be announced)$/i.test(name)) last.instructors = [...new Set([...last.instructors ?? [], name])];
+      continue;
+    }
+    // the other school's row comes first, then "Transferred to Term FA 2023 as", then UH's row. Only UH's counts.
+    if (/^\s*transferred to term\b/i.test(line)) {
+      const incoming = attempts.length - since - (moved ? 1 : 0);
+      if (incoming > 0) attempts.length -= moved ? 1 : incoming;
+      since = attempts.length;
+      moved = transfer = true;
       continue;
     }
     const areas = [...line.matchAll(/\((\d\d)\)\s*Core\b/gi)].map(area => area[1]);
@@ -108,7 +118,9 @@ export function readTranscript(text: string, known: { has(code: string): boolean
       else programs.push(line.trim());
     }
     const isNew = row && !known.has(`${row[1]} ${row[2]}`);
-    const found = [...line.toUpperCase().matchAll(COURSE)];
+    // a title can look like a course too: "HIST 2312 Western Civilization from 1450"
+    const found = [...line.toUpperCase().matchAll(COURSE)].filter((match, i, all) => i === 0 || !row
+      || known.has(`${match[1]} ${match[2]}`) && match[0] !== all[i - 1][0]);
     if (isNew && found.length < 2) {
       const rest = line.slice(line.indexOf(row[3]) + row[3].length);
       const grade = [...rest.matchAll(AFTER)].at(-1)?.[1];

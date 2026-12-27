@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
+import { CAP, TOES } from './mark';
 import type { Shape } from './shapes';
 
 export const size = { width: 1200, height: 630 };
@@ -25,7 +26,16 @@ export async function previewImage({ title, line, shape }: { title: string; line
   return new ImageResponse(
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#c8102e', color: '#fff', padding: `44px ${EDGE}px`, position: 'relative' }}>
       <div style={{ fontFamily: 'Title', fontSize: title.length > 34 ? 84 : title.length > 22 ? 112 : 136, lineHeight: .92, letterSpacing: '-0.01em', display: 'flex' }}>{title}</div>
-      <div style={{ fontFamily: 'Text', fontSize: 31, marginTop: 18, display: 'flex' }}>{line}</div>
+      <div style={{ fontFamily: 'Text', fontSize: 31, marginTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{line}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <svg width={46} height={46} viewBox="0 0 64 64" fill="#fff">
+            {TOES.map(({ x, y, rx, ry, turn }) => <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} transform={`rotate(${turn} ${x} ${y})`} />)}
+            <path d={CAP} />
+          </svg>
+          CougarDegree
+        </span>
+      </div>
       <svg width={size.width} height={size.height} viewBox={`0 0 ${size.width} ${size.height}`} style={{ position: 'absolute', left: 0, top: 0 }}>
         {shape.links.map(([from, to]) => {
           const a = at(from), b = at(to);

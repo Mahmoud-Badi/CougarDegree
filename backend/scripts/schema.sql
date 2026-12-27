@@ -34,3 +34,11 @@ CREATE TABLE IF NOT EXISTS usage (
   count   integer NOT NULL DEFAULT 1,
   PRIMARY KEY (visitor, hour)
 );
+
+-- Mistakes students report on the site. No name and no address.
+CREATE TABLE IF NOT EXISTS reports (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  page       text,
+  message    text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);

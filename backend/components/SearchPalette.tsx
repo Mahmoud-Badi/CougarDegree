@@ -11,6 +11,7 @@ type Hit = { url: string; name: string; note: string; kind: 'Major' | 'Course' |
 const PAGES: Hit[] = [
   { url: '/my-grades', name: 'My grades', note: 'Add a transcript', kind: 'Page' },
   { url: '/ask', name: 'Ask the catalog', note: 'Questions in your own words', kind: 'Page' },
+  { url: '/report', name: 'Report a mistake', note: 'No account needed', kind: 'Page' },
   { url: '/#majors', name: 'All majors', note: 'Every degree map', kind: 'Page' }
 ];
 

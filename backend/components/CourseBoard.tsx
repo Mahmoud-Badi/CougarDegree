@@ -160,7 +160,7 @@ export function CourseBoard({ map, columns, states, used, choices, urgent, troub
                 <header>
                   <h3>{column.title}<span>{column.note}{column.weight && <em data-weight={column.weight}>{column.weight}</em>}</span></h3>
                   {onColumn && (
-                    <button type="button" className="link" aria-label={`${column.ids.every(id => states[id] === 'passed') ? 'Clear' : 'Mark'} all of ${column.title}`} onClick={() => onColumn(column.ids)}>
+                    <button type="button" className="link" aria-label={`${column.ids.every(id => states[id] === 'passed') ? 'Clear all' : 'Passed all'} of ${column.title}`} onClick={() => onColumn(column.ids)}>
                       {column.ids.every(id => states[id] === 'passed') ? 'Clear' : 'Passed all'}
                     </button>
                   )}
@@ -204,7 +204,7 @@ export function CourseBoard({ map, columns, states, used, choices, urgent, troub
                           <span className="sr-only">{{ passed: 'Passed', open: 'Open to you', locked: 'Not open yet' }[state]}</span>
                         </button>
                         {!onMove && (
-                          <button type="button" className="card-more" title="Grades, professors and prerequisites" aria-label={`Details for ${code || node.title}`} onClick={() => onDetails(id)}>
+                          <button type="button" className="card-more" title="Grades, professors and prerequisites" aria-label={`Info about ${code || node.title}`} onClick={() => onDetails(id)}>
                             <span aria-hidden="true">Info</span>
                           </button>
                         )}

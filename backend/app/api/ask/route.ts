@@ -1,8 +1,9 @@
 import { after } from 'next/server';
 import { answerQuestion } from '@/lib/catalog/answer';
-import { countQuestion, saveAnswer, savedAnswer } from '@/lib/catalog/limits';
+import { countVisit, saveAnswer, savedAnswer } from '@/lib/catalog/limits';
 
 export const maxDuration = 60;
+const PER_HOUR = 20;
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -15,8 +16,8 @@ export async function POST(request: Request) {
     if (saved) return Response.json(saved);
 
     const address = request.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local';
-    if (!await countQuestion(address)) {
-      return Response.json({ error: 'That is 20 questions this hour. Please come back a bit later.' }, { status: 429 });
+    if (!await countVisit(address, PER_HOUR)) {
+      return Response.json({ error: `That is ${PER_HOUR} questions this hour. Please come back a bit later.` }, { status: 429 });
     }
     const { passages: _, ...answer } = await answerQuestion(question);
     if (answer.kind !== 'sections') after(() => saveAnswer(question, answer));

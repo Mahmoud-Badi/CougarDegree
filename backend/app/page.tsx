@@ -2,11 +2,13 @@ import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { CourseSearch } from '@/components/CourseSearch';
 import { Hero } from '@/components/Hero';
+import { Showcase } from '@/components/Showcase';
 import { courses, degrees, majors } from '@/lib/data';
 import { shapeOf } from '@/lib/shapes';
 
-const TOUR = ['computer-science-bs', 'nursing-bs', 'mechanical-engineering-bs', 'accounting-bba', 'biology-bs', 'psychology-bs', 'interior-architecture-bs', 'civil-engineering-bs'];
+const TOUR = ['computer-science-bs', 'mechanical-engineering-bs', 'accounting-bba', 'biology-bs', 'psychology-bs', 'interior-architecture-bs', 'civil-engineering-bs', 'architecture-barch'];
 
+const anchor = (college: string) => `college-${college.toLowerCase().replace(/[^a-z]+/g, '-')}`;
 const colleges = [...Map.groupBy(majors, m => m.college)].sort(([a], [b]) => a.localeCompare(b));
 
 export default function Home() {
@@ -18,12 +20,17 @@ export default function Home() {
     <>
       <Hero majors={majors} tour={tour} />
 
+      <Showcase />
+
       <section className="majors" id="majors" aria-labelledby="majors-title">
         <h2 id="majors-title">Every degree map</h2>
         <p className="lead">{degrees.length} plans from UH&apos;s own pages, nearly all from 2026-2027. Each page says which year it uses.</p>
         <p className="lead">Planning a minor too? Open your major and go to its checklist.</p>
+        <nav className="jump" aria-label="Colleges">
+          {colleges.map(([college]) => <a key={college} href={`#${anchor(college)}`}>{college}</a>)}
+        </nav>
         {colleges.map(([college, list]) => (
-          <div className="college" key={college}>
+          <div className="college" id={anchor(college)} key={college}>
             <h3>{college}</h3>
             <ul>
               {list.map(m => (

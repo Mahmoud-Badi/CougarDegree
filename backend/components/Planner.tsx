@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { track } from '@vercel/analytics';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
-import { buildDegreeMap, openRows, toggle, withAdded } from '@/lib/degreeMap';
+import { buildDegreeMap, creditsNeeded, openRows, toggle, withAdded } from '@/lib/degreeMap';
 import type { GradesByCourse } from '@/lib/grades';
 import { findCourses, type CourseName } from '@/lib/majors';
 import { coreProgress } from '@/lib/checklist';
 import { EXAMPLE, EXAMPLE_PROFESSORS } from '@/lib/example';
 import { counts, minorNamed, placeCourses, type Minor } from '@/lib/minors';
 import { lowerFirst, plural, rowLabel, termName } from '@/lib/names';
-import { codesIn, markPassed } from '@/lib/passed';
+import { codesIn, markPassed, timesAgain } from '@/lib/passed';
 import { addedIn, clearPassed, CREDIT_LIMITS, emptyState, fromQuery, startAfter, startTerms, toQuery, type PlanState } from '@/lib/planState';
 import { handoff, NO_RECORD, recordOf, withGrade, type StudentRecord } from '@/lib/record';
 import { applyMoves, cannotWait, loadIn, moveTargets, planRest, spreadOut, troubles, weightOf, type PlannedTerm, type Trouble, type When } from '@/lib/schedule';
@@ -71,7 +71,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
   const states: Record<string, RowState> = Object.fromEntries(map.nodes.map(({ id }) =>
     [id, done.has(id) ? 'passed' : open.has(id) ? 'open' : 'locked']));
   const passedCredits = map.nodes.reduce((sum, node) => sum + (done.has(node.id) ? node.credits : 0), 0);
-  const total = map.nodes.reduce((sum, node) => sum + node.credits, 0);
+  const total = creditsNeeded(map, degree);
   const update = (change: Partial<PlanState>) => setState(old => ({ ...old, ...change }));
 
   // A shared link wins over what this browser remembers. "?passed=" comes from the page of another major.
@@ -193,7 +193,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     const { state: base, others } = clearPassed(mapOf(from), from, new Set(attempts.map(attempt => attempt.code)));
     const found = minor && !from.minor ? minorNamed(await loadJson<Minor[]>('/data/minors.json').catch(() => []), minor) : undefined;
     const start = startAfter(attempts.filter(attempt => attempt.status === 'taking').map(attempt => attempt.term), base);
-    return addCourses([...passed, ...taking, ...others], { ...base, start, minor: from.minor ?? found?.id ?? null }, [
+    return addCourses([...passed, ...taking, ...timesAgain(map, attempts), ...others], { ...base, start, minor: from.minor ?? found?.id ?? null }, [
       taking.length > 0 ? `Counting ${few(taking)} in progress as passed.` : '',
       skipped.length > 0 ? `Left out ${few(skipped)}, failed or dropped.` : ''
     ].filter(Boolean).join(' '), Object.fromEntries(attempts.flatMap(({ code, core }) => core ? [[code, core]] : [])));
@@ -358,6 +358,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
             <button type="button" className="button-quiet" onClick={() => print()}>Print</button>
             {(done.size > 0 || state.extra.length > 0) && (
               <button type="button" className="button-quiet" onClick={() => {
+                if (!confirm('This clears every course you marked and planned on this map. Continue?')) return;
                 update({ done: [], used: {}, choices: {}, extra: [], minor: null, added: [], moves: {}, spread: false });
                 setMessage('');
                 setGuide(view === 'map');
@@ -441,7 +442,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
       </div>
 
       {view === 'grades' && today && (
-        <MyGrades map={map} done={done} used={state.used} choices={state.choices} extra={state.extra} plan={plan} urgent={urgent!}
+        <MyGrades map={map} total={total} done={done} used={state.used} choices={state.choices} extra={state.extra} plan={plan} urgent={urgent!}
           areas={degree.entry ? [] : coreProgress(map, done, courses)} courses={courses} grades={grades} record={record}
           onOpen={setDetails} onPlan={() => show('plan')} onChecklist={() => show('check')} onText={addTranscript} onGrade={changeGrade}
           onRecord={change => keepRecord({ ...record, ...change })} onForget={() => keepRecord(NO_RECORD)} />

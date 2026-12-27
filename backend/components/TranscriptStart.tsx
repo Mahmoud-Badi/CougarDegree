@@ -11,6 +11,7 @@ import { fullName, plural } from '@/lib/names';
 import { handoff, recordOf, type StudentRecord } from '@/lib/record';
 import { guessMajor, semesters } from '@/lib/report';
 import { readTranscript } from '@/lib/transcript';
+import { OpenCopy } from './Backup';
 import { Combobox } from './Combobox';
 import { Icon } from './Icon';
 import { TranscriptInput } from './TranscriptInput';
@@ -73,6 +74,7 @@ export function TranscriptStart({ majors }: { majors: Major[] }) {
             {saved && <p className="alert">Your grades are already on this device. <Link href={`/major/${saved.id}?view=grades`}>Open my {saved.major} page</Link></p>}
             <TranscriptInput onText={read} />
             <p><Link className="text-button" href={`/major/${EXAMPLE_MAJOR}?view=grades&example=1`}>Try it with a made-up student <Icon name="arrow" /></Link></p>
+            <p><OpenCopy /></p>
           </motion.section>
         ) : (
           <motion.section key="major" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .25 }}>

@@ -53,7 +53,11 @@ body {
   color: var(--ink);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
+main { flex: 1; min-width: 0; }
 
 ul, ol { list-style: none; padding: 0; }
 button, input, select { font: inherit; color: inherit; }
@@ -104,6 +108,16 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
 /* Header */
 .top { display: flex; align-items: center; gap: .5rem .75rem; padding: .6rem var(--edge); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: .55rem; font-size: 1.35rem; font-weight: 750; font-stretch: 85%; color: inherit; text-decoration: none; }
+/* The toes step down one after the other, then the cap lands. It hops when you point at it. */
+.logo { flex: none; overflow: visible; color: var(--mark); }
+.foot .logo { color: var(--white); }
+@media (prefers-reduced-motion: no-preference) {
+  .top .logo g { animation: step .45s calc(.1s + var(--toe) * .07s) var(--out) both; }
+  .top .logo path { transform-origin: 50% 60%; animation: land .6s .4s var(--out) both; transition: translate .35s var(--out), rotate .35s var(--out); }
+  .brand:hover .logo path { translate: 0 -5px; rotate: -7deg; }
+}
+@keyframes step { from { opacity: 0; translate: 0 -9px; } }
+@keyframes land { from { opacity: 0; translate: 0 -14px; rotate: -14deg; } }
 .top nav { display: flex; gap: clamp(1rem, 2vw, 1.5rem); margin: 0 auto 0 1.5rem; }
 .top nav a { padding: .4rem 0; color: inherit; white-space: nowrap; font-weight: 550; text-decoration: 2px underline transparent; text-underline-offset: .35em; transition: text-decoration-color .2s; }
 .top nav a:hover { text-decoration-color: var(--red); }
@@ -209,7 +223,35 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
 .hero-caption { padding: .5rem 0; border: 0; background: none; font-weight: 500; text-align: left; text-decoration: underline 1px; text-underline-offset: .25em; }
 .hero-caption span { display: inline-block; margin-right: .35em; font-weight: 750; animation: fade .5s both; }
 
+/* Home: what the app does, on a made-up student */
+.showcase { padding: var(--section) var(--edge); background: var(--mist); }
+.showcase-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; margin-top: 2rem; }
+.demo { display: flex; flex-direction: column; min-width: 0; padding: clamp(1.1rem, 2vw, 1.75rem); border: 1px solid var(--line); border-radius: var(--r-big); background: var(--card); box-shadow: var(--shadow); }
+.demo h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 750; font-stretch: 75%; line-height: 1.1; }
+.demo h3 + p { margin: .4rem 0 1rem; }
+.demo > .text-button { margin-top: auto; padding-top: 1rem; }
+.demo-top { display: flex; align-items: center; gap: 1.5rem; margin-top: 1rem; }
+.demo-top .ring { flex: none; width: 8rem; }
+.demo-top .ring b { font-size: 2rem; }
+.demo-top > p { font-size: 1.125rem; }
+.demo-top > p b { display: block; font-size: 2.5rem; font-weight: 800; font-stretch: 72%; line-height: 1; }
+.demo-grades .classes { margin-top: 1.25rem; box-shadow: none; }
+.demo-grades .class { grid-template-columns: 2.75rem minmax(0, 1fr) auto; }
+.demo-grades .grade:hover { outline: none; }
+.demo-grades .grade[data-tone=out]:hover { outline: 1px dashed var(--steel); outline-offset: -1px; }
+.demo .grades-lead { font-size: 1.05rem; }
+.demo-plan { grid-column: 1 / -1; }
+.demo-plan ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(12rem, 1fr); gap: 1rem; margin-top: 1rem; overflow-x: auto; }
+.demo-plan ol small { margin-left: .5rem; color: var(--slate); }
+.demo-plan ul { display: grid; gap: .4rem; margin-top: .6rem; }
+.demo-plan ul li { padding: .5rem .75rem; border: 1px solid var(--steel); border-radius: var(--r); font-weight: 650; font-stretch: 85%; line-height: 1.2; }
+.demo-plan ul li[data-open] { border-style: dashed; font-weight: 500; }
+
 /* Home: directory of majors */
+.jump { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; }
+.jump a { padding: .45rem .85rem; border: 1px solid var(--steel); border-radius: 99px; color: inherit; font-weight: 550; font-stretch: 90%; text-decoration: none; transition: border-color .2s, color .2s; }
+.jump a:hover { border-color: var(--accent); color: var(--accent); }
+.college { scroll-margin-top: 1rem; }
 .majors { padding: var(--section) var(--edge); }
 .college { display: grid; grid-template-columns: minmax(12rem, 1fr) 4fr; gap: .75rem 2rem; padding-top: 1.25rem; margin-top: 1.75rem; border-top: 1px solid var(--line); }
 .college h3 { font-size: 1.25rem; font-weight: 700; font-stretch: 80%; line-height: 1.15; text-wrap: balance; }
@@ -731,19 +773,43 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
 .sources li { margin-top: .35rem; }
 .sources span { color: var(--slate); }
 
-.about { max-width: 72ch; padding: clamp(2.5rem, 6vw, 5rem) var(--edge) var(--section); box-sizing: content-box; }
-.about h2 { margin: 2.75rem 0 .75rem; font-size: 2.25rem; }
-.about li { margin-top: .75rem; }
+/* Report a mistake */
+.report-form { display: grid; align-content: start; justify-items: start; gap: 1.25rem; max-width: 40rem; }
+.report-form label { width: 100%; }
+.report-form :is(input, textarea) { display: block; width: 100%; margin-top: .4rem; padding: .7rem .9rem; border: 1px solid var(--steel); border-radius: var(--r); background: var(--card); color: inherit; font: inherit; font-weight: 450; }
+.report-form textarea { resize: vertical; min-height: 9rem; }
+.report-form ::placeholder { color: var(--slate); opacity: 1; }
+.report-form .fine { margin: 0; }
+.report-form h2 { font-size: clamp(2.25rem, 5vw, 3.5rem); }
 
-.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; padding: 2.5rem var(--edge); border-top: 1px solid var(--line); background: var(--dock); color: #d5dadd; }
-.foot p { max-width: 60ch; }
+/* Save and open a copy */
+.keep { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.checklist .keep { margin-top: 1rem; }
+.open-copy { display: grid; justify-items: start; }
+.open-copy label { position: relative; cursor: pointer; }
+.open-copy label:hover { text-decoration: underline; }
+.open-copy label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.open-copy input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 0; cursor: pointer; }
+
+.about { scroll-margin-top: 1rem; max-width: 72ch; padding: clamp(2.5rem, 6vw, 5rem) var(--edge) var(--section); box-sizing: content-box; }
+.about h2 { margin: 2.75rem 0 .75rem; font-size: 2.25rem; }
+.about li, .about p + p:not(.lead) { margin-top: .75rem; }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2rem 3rem; padding: 2.5rem var(--edge); border-top: 1px solid var(--line); background: var(--dock); color: #d5dadd; }
+.foot p { max-width: 46ch; margin-top: .75rem; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 1.5rem clamp(2rem, 6vw, 5rem); }
 .foot a { color: var(--white); }
+.foot nav a { display: inline-block; padding: .15rem 0; }
 .foot li + li { margin-top: .4rem; }
 
 /* Section titles go from wide to narrow as they scroll into view */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .majors > h2, .lookup > h2, .switch > h2, .check > h2 { animation: narrow linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+    .showcase > h2, .majors > h2, .lookup > h2, .switch > h2, .check > h2 { animation: narrow linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+    .demo { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    .demo-top circle:not(.ring-track) { animation: fill linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+    @keyframes fill { from { stroke-dasharray: 0 1; } }
+    @keyframes rise { from { translate: 0 3rem; scale: .98; } }
     @keyframes narrow { from { font-stretch: 100%; } }
   }
 }
@@ -753,6 +819,7 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
 @media (max-width: 60rem) {
   .hero-ask, .ask, .lookup, .college, .course-past, .start-ways, .plan-notes, .checklist > section, .record > section:not(.panels, .record-empty), .record-empty { grid-template-columns: minmax(0, 1fr); }
   .college { gap: .75rem; }
+  .showcase-grid { grid-template-columns: minmax(0, 1fr); }
   .course-map { grid-template-columns: minmax(0, 1fr); gap: 3.75rem; }
   .course-map-side ul { max-height: none; }
   .course-map-center { position: relative; top: 0; margin: 0; }
@@ -779,6 +846,11 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
 }
 
 @media (max-width: 40rem) {
+  .demo-grades .class { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .demo-grades .class > small { grid-column: 2; }
+  .demo-grades .class > small:empty { display: none; }
+  .demo-plan ol { grid-auto-columns: 78%; scroll-snap-type: x mandatory; }
+  .demo-plan ol > li { scroll-snap-align: start; }
   .panels { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .panel-ring { flex-direction: row; justify-content: flex-start; text-align: left; }
   .panel-ring .key { flex-direction: column; justify-content: flex-start; }

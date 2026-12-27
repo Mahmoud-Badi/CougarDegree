@@ -228,6 +228,10 @@ const meetsNeeds = (node: Node, done: ReadonlySet<string>) => node.needs.every(n
 
 const creditsOf = (map: DegreeMap, ids: Iterable<string>) => [...ids].reduce((sum, id) => sum + (map.byId.get(id)?.credits ?? 0), 0);
 
+/** Credits to finish. On a few of UH's maps the rows alone add up to less, for example where one takes "3 or 4 credits". */
+export const creditsNeeded = (map: DegreeMap, degree: Pick<Degree, 'credits'>) =>
+  Math.max(degree.credits, map.nodes.reduce((sum, node) => sum + node.credits, 0));
+
 /** Rows that could be taken next semester */
 export function openRows(map: DegreeMap, done: ReadonlySet<string>): Set<string> {
   const credits = creditsOf(map, done);

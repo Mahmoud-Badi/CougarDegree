@@ -1,6 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { motion } from 'motion/react';
-import type { DegreeMap, Node } from '@/lib/degreeMap';
+import { creditsNeeded, type DegreeMap, type Node } from '@/lib/degreeMap';
 import { advancedCredits, coreProgress } from '@/lib/checklist';
 import type { GradesByCourse } from '@/lib/grades';
 import { forMinor, type Minor } from '@/lib/minors';
@@ -8,6 +9,7 @@ import { plural, rowLabel, termName } from '@/lib/names';
 import type { PlanState } from '@/lib/planState';
 import { weightOf, type PlannedTerm } from '@/lib/schedule';
 import type { Courses, Degree } from '@/lib/types';
+import { SaveCopy } from './Backup';
 import { MinorPicker } from './MinorPicker';
 
 type Props = {
@@ -55,6 +57,7 @@ export function Checklist(props: Props) {
   const open = map.nodes.filter(node => !done.has(node.id));
   const areas = degree.entry ? [] : coreProgress(map, done, courses);
   const rows = map.nodes.map(node => node.id);
+  const needed = creditsNeeded(map, degree);
   const next = plan[0];
   const last = plan.at(-1);
   const codesOf = (nodes: Node[]) => nodes.flatMap(node => state.used[node.id] ? [state.used[node.id]] : node.codes);
@@ -93,7 +96,8 @@ export function Checklist(props: Props) {
       <section>
         <h2>Degree</h2>
         <div>
-          <Progress name="All credits" value={creditsOf(passed)} total={creditsOf(map.nodes)} />
+          <Progress name="All credits" value={creditsOf(passed)} total={needed} />
+          {needed > creditsOf(map.nodes) && <p className="fine">The rows on UH&apos;s map add up to {creditsOf(map.nodes)}, but the degree takes {needed}. Ask your advisor what fills the rest, such as a 4 credit course or one more elective.</p>}
           {advanced > 0 && <Progress name="3000 and 4000 level" value={advancedCredits(map, done, state.used)} total={advanced} />}
           {areas.length > 0 && (
             <>
@@ -149,6 +153,14 @@ export function Checklist(props: Props) {
           <ul className="uh-rules">
             {RULES.map(rule => <li key={rule.title}><b>{rule.title}</b><p>{rule.text} <a href={rule.link} aria-label={`UH's page: ${rule.title}`}>UH&apos;s page</a></p></li>)}
           </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Keep your plan</h2>
+        <div>
+          <p>Your plan is only in this browser, and some phones clear a site you haven&apos;t opened for a week. Save a copy, then open it on any device from <Link href="/my-grades">My grades</Link>.</p>
+          <p className="keep"><SaveCopy /></p>
         </div>
       </section>
 

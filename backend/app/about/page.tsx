@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { courses, degrees, grades, minors } from '@/lib/data';
-import { CATALOG, FEEDBACK, PUBLIC_DATA, REPO, UH_MAPS } from '@/lib/site';
+import { CATALOG, PUBLIC_DATA, REPO, UH_MAPS } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'About and data sources',
@@ -37,11 +38,13 @@ export default function AboutPage() {
       <h2>What it doesn&apos;t check</h2>
       <p>Minimum grades, residency, your college&apos;s advanced hours, transfer rules, admission to a college, and next semester&apos;s class schedule. If you started before Fall 2026, your requirements may come from an older catalog.</p>
 
-      <h2>Your data</h2>
-      <p>Your courses and grades stay in your browser, and your transcript is read there too, never uploaded. Sharing puts your plan in the link itself, without your grades. Questions you ask the catalog are sent to Google Gemini and kept without your name, so the same question gets the same answer.</p>
+      <h2 id="privacy">Your privacy</h2>
+      <p>Your courses and grades stay in your browser, and your transcript is read there too, never uploaded. Sharing puts your plan in the link itself, without your grades. Questions you ask the catalog are sent to Google Gemini and kept without your name, so the same question gets the same answer. The site counts page visits without cookies.</p>
+      <p>Mistakes you report are kept with the page you were on, without a name or an address.</p>
+      <p>Your plan is not on a server, so if you clear your browser, it is gone. Some phones also clear a site you haven&apos;t opened for a week. Save a copy from your checklist or grades page, or keep your share link.</p>
 
       <h2>Found a mistake?</h2>
-      <p><a href={FEEDBACK}>Open an issue on GitHub</a> with the major and the course. The <a href={REPO}>code</a> is public too.</p>
+      <p><Link href="/report?page=/about">Tell me here</Link>, no account needed. The <a href={REPO}>code</a> is public too.</p>
     </article>
   );
 }

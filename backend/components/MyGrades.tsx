@@ -12,6 +12,7 @@ import { mismatch, type StudentRecord } from '@/lib/record';
 import { weightOf, type PlannedTerm } from '@/lib/schedule';
 import { lowGrades, type Attempt } from '@/lib/transcript';
 import type { Courses } from '@/lib/types';
+import { SaveCopy } from './Backup';
 import { ClassList } from './ClassList';
 import { GpaChart } from './GpaChart';
 import { GpaGoal } from './GpaGoal';
@@ -23,6 +24,8 @@ import { loadJson } from './useJson';
 
 type Props = {
   map: DegreeMap;
+  /** Credits the degree takes */
+  total: number;
   done: ReadonlySet<string>;
   used: Record<string, string>;
   choices: Record<string, number>;
@@ -64,7 +67,7 @@ const creditsOf = (nodes: Node[]) => nodes.reduce((sum, node) => sum + node.cred
 
 /** A student's own page: how far they are, how it is going, every class, and what comes next */
 export function MyGrades(props: Props) {
-  const { map, done, used, choices, extra, plan, urgent, areas, courses, grades, record, onOpen, onPlan, onChecklist, onRecord, onGrade, onForget, onText } = props;
+  const { map, total, done, used, choices, extra, plan, urgent, areas, courses, grades, record, onOpen, onPlan, onChecklist, onRecord, onGrade, onForget, onText } = props;
   const { attempts } = record;
   const records = useRecords(attempts);
   const next = plan[0];
@@ -91,7 +94,6 @@ export function MyGrades(props: Props) {
   const doneNodes = map.nodes.filter(node => done.has(node.id));
   const now = creditsOf(doneNodes.filter(isTaking));
   const passed = creditsOf(doneNodes) - now;
-  const total = creditsOf(map.nodes);
 
   const list = semesters(attempts).filter(semester => semester.term && semester.own.hours > 0);
   const compared = records ? attempts.flatMap(a => compare(a, teacherOf(a, records.taught, record.professors, records.professors[a.code]), grades, records.professors) ?? []) : [];
@@ -230,7 +232,9 @@ export function MyGrades(props: Props) {
         <div className="transcript-end">
           <details className="fold-out"><summary>Read a newer one</summary><TranscriptInput onText={onText} /></details>
           <p>Your grades stay on this device and are never part of a shared link.</p>
-          <button type="button" className="button-quiet" onClick={onForget}>Forget my grades</button>
+          <p>Some phones clear a site you haven&apos;t opened for a week, so save a copy of your grades and plans.</p>
+          <p className="keep"><SaveCopy /></p>
+          <button type="button" className="text-button" onClick={() => { if (confirm('This deletes your grades from this browser. Your plan stays. Continue?')) onForget(); }}>Forget my grades</button>
         </div>
       </section>
     </div>

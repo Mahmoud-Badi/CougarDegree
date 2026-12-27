@@ -14,9 +14,10 @@ A degree planner for University of Houston students, covering 160 degree plans a
 - **Grades and professors.** See how past students did in a course and compare the professors who taught it.
 - **Switch.** Compare how many of your credits would count toward each of the other degrees.
 - **Courses.** Look up a course to see what it needs and what it opens.
+- **Keep it.** Save a copy of your plans and grades as a file and open it on another device. There is no account, and Safari can clear a site you have not opened for a week.
 - **Ask the catalog.** Ask a question and get an answer with links to the catalog sections it came from, or "I don't know" when the catalog doesn't say.
 
-It works on phones, has a dark theme, and Command K (or Control K) finds any major or course.
+It works on phones, installs to the home screen, has a dark theme, and Command K (or Control K) finds any major or course.
 
 ![The computer science map: passed courses in black, courses that are open next with a red border, and arrows between them](docs/map.jpg)
 
@@ -63,13 +64,15 @@ This measures grades, not hours. A small upper-level class can look easier than 
 
 A transcript is read in the browser with pdf.js and is not sent anywhere. The reader takes the course, credits and grade from each line: failed and dropped courses are left out, courses in progress count as passed for the plan, and a course that is already on the map is not counted twice. Grades stay in the browser's storage and are never part of a shared link.
 
-UH's transcript also names the instructors, the core areas a course counts for, repeats and the minor, and all of it is used. A science lecture and its lab fill one row together, and the plan starts after the semester that is in progress.
+UH's transcript also names the instructors, the core areas a course counts for, repeats and the minor, and all of it is used. A science lecture and its lab fill one row together, a course that is on a map many times (ensembles, studios) counts each time, and the plan starts after the semester that is in progress. For transfer credit the UH course counts, not the one from the other school.
 
 When a text has no instructors, UH's grade records fill the gap. [`grades.py`](importer/grades.py) writes who taught what and when. In 14,468 of 18,858 course and semester pairs there was one professor, and the site fills in the name. In the rest the student picks one. The records end in Spring 2026.
 
 A grade is compared with the average that professor gave, or the course average when the professor is not known.
 
-The reader was checked line by line against one real UH transcript, which is not in this repo. The tests use made-up ones in the same layout. It also checks itself: when the classes it read do not add up to the GPA and credits the transcript prints, it says so, and any grade can be corrected by hand.
+The reader was checked line by line against one real UH transcript, which is not in this repo. The tests use made-up ones in the same layout, one for each of the 160 plans. The layout of transfer credit from another college is a guess from how UH prints test credit, and has not been checked on a real one. It also checks itself: when the classes it read do not add up to the GPA and credits the transcript prints, it says so, and any grade can be corrected by hand.
+
+A security policy lets the pages connect to this site only, so a bad package could not quietly send a transcript to another server.
 
 ### Tests
 
@@ -138,6 +141,8 @@ Open http://localhost:3001. The maps and the planner need no keys. Ask the catal
 ```bash
 npm test              # unit tests, no keys needed
 npm run eval -- name  # the 25 questions, uses Gemini quota
+npm run reports       # mistakes students reported on the site
+npm run icons         # draws the app icons from the logo in lib/mark.ts
 ```
 
 ### Rebuild the data
@@ -163,7 +168,7 @@ Import the repo in Vercel, set the root directory to `backend`, and add `GEMINI_
 ```
 importer/              PDFs and catalog to JSON, with checks
 backend/
-  app/                 Pages, share images and the API route
+  app/                 Pages, share images and the API routes
   components/          The map, the planner and search
   lib/                 Graph, planner, minors, GPA, transcript reader
   lib/catalog/         Search and answers

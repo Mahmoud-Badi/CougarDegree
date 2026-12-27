@@ -1,19 +1,13 @@
 import { expect, test } from 'vitest';
 import { compareDegrees } from './compare';
 import { courses, degrees } from './data';
-import { buildDegreeMap } from './degreeMap';
-import { codesIn, matchCourses } from './passed';
-import { emptyState, fromQuery, startTerms, toQuery, upcomingTerm } from './planState';
+import { buildDegreeMap, withAdded } from './degreeMap';
+import { markPassed, matchCourses } from './passed';
+import { addedIn, emptyState, fromQuery, startTerms, toQuery, upcomingTerm } from './planState';
 
-const known = new Set(Object.keys(courses));
 const degree = (id: string) => degrees.find(d => d.id === id)!;
 const cs = buildDegreeMap(degree('computer-science-bs'), courses);
 const titleOf = (id: string) => cs.byId.get(id)!.title;
-
-test('reads course codes out of a transcript', () => {
-  const text = 'FALL 2025\nCOSC 1336 Computer Science & Prog  A  3.000\nengl-1301 First Year Writing B+\nROOM 1234 HIST1301 COSC 1336';
-  expect(codesIn(text, { has: code => code !== 'ROOM 1234' })).toEqual(['COSC 1336', 'ENGL 1301', 'HIST 1301']);
-});
 
 test('a course fills the row that names it, then its core area, then an elective', () => {
   const { rows, extra } = matchCourses(cs, courses, ['COSC 1336', 'HIST 1301', 'COSC 4337', 'ACCT 2301', 'KIN 1101']);
@@ -26,6 +20,27 @@ test('picks the option that was taken', () => {
   const { rows, choices } = matchCourses(cs, courses, ['MATH 3321']);
   const [id] = Object.keys(rows);
   expect(cs.byId.get(id)!.item.options![choices[id]]).toEqual(['MATH 3321']);
+});
+
+test('reading a transcript twice, or after marking rows by hand, counts nothing twice', () => {
+  const codes = ['COSC 1336', 'HIST 1301', 'ACCT 2301', 'PHYS 2325'];
+  const first = markPassed(cs, courses, codes, new Set(), {});
+  expect(first.rows).toHaveLength(4);
+  expect(first.rows.map(titleOf)).toContain('Approved Natural Science Lecture');
+  expect(markPassed(cs, courses, codes, new Set(first.rows), first.used)).toMatchObject({ rows: [], used: {}, extra: [] });
+
+  // the first two semesters tapped by hand, without saying which history course
+  const done = new Set(cs.nodes.filter(node => node.term < 2).map(node => node.id));
+  const again = markPassed(cs, courses, ['COSC 1336', 'HIST 1301'], done, {});
+  expect(again.rows).toEqual([]);
+  expect(Object.entries(again.used).map(([id, code]) => [titleOf(id), code])).toEqual([['American History', 'HIST 1301']]);
+});
+
+test('passing a planned course passes the row it was planned in', () => {
+  const elective = cs.nodes.find(node => node.title === 'Capstone or Free Elective')!;
+  const { rows, extra } = markPassed(cs, courses, ['MATH 4310'], new Set(), { [elective.id]: 'MATH 4310' });
+  expect(rows).toEqual([elective.id]);
+  expect(extra).toEqual([]);
 });
 
 test('either-or rows never plan the same course twice', () => {
@@ -55,6 +70,13 @@ test('a link brings back the same plan', () => {
     spread: true, moves: { [cs.nodes[4].id]: 'Spring 2028' }
   };
   expect(fromQuery(cs, new URLSearchParams(toQuery(cs, state)), today)).toEqual(state);
+  // courses on top of the degree are rows of their own, and the link carries them and the minor
+  const added = ['MATH 4310', 'MATH 4364'];
+  const wider = buildDegreeMap(withAdded(degree('computer-science-bs'), added, courses), courses);
+  const more = { ...state, minor: 'mathematics', added, done: [...state.done, '+MATH 4310'] };
+  const link = new URLSearchParams(toQuery(wider, more));
+  expect(addedIn(link)).toEqual(added);
+  expect(fromQuery(wider, link, today)).toEqual(more);
   expect(fromQuery(cs, new URLSearchParams('p=!!'), today)).toBeNull();
   expect(fromQuery(cs, new URLSearchParams('p=zzz&l=900&s=Never'), today)).toBeNull();
 });

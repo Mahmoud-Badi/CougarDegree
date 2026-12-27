@@ -1,11 +1,6 @@
 import type { DegreeMap, Node } from './degreeMap';
 import type { Courses } from './types';
 
-/** Every course code in a text, for example a pasted transcript */
-export const codesIn = (text: string, known: { has(code: string): boolean }): string[] =>
-  [...new Set([...text.toUpperCase().matchAll(/\b(?!FALL\b)([A-Z]{3,4})[\s-]*(\d{4})\b/g)].map(m => `${m[1]} ${m[2]}`))]
-    .filter(code => known.has(code));
-
 export type Match = {
   /** Which passed course fills which row */
   rows: Record<string, string[]>;
@@ -18,17 +13,19 @@ export type Match = {
 };
 
 /** "COSC Advanced Elective" takes COSC courses from 3000 up */
-function fitsSlot(node: Node, code: string): boolean {
+function fitsSlot(node: Node, code: string, courses: Courses): boolean {
   if (node.item.options || node.item.core) return false;
+  // "Approved Natural Science Lecture" takes the science courses of the core
+  if (/natural science/i.test(node.title)) return Boolean(courses[code]?.core?.includes('30')) && node.credits <= courses[code].credits;
   const [subject, number] = code.split(' ');
   if (!new RegExp(`\\b${subject}\\b`).test(node.title)) return false;
   return Number(number) >= (/advanced|3000|upper/i.test(node.title) ? 3000 : /4000/.test(node.title) ? 4000 : 1000);
 }
 
 /** Rows any course can fill, except that advanced ones want 3000 level or up */
-const isElective = (node: Node) => !node.item.options
-  && /\bfree elective|^((approved )?general )?elective( course)?\b|^advanced (course|elective)/i.test(node.title) && !/ARTH|capstone$/i.test(node.title);
-const isAdvanced = (node: Node) => /advanced|3000/i.test(node.title);
+export const isElective = (node: Node) => !node.item.options
+  && /\bfree elective|^((approved )?general )?elective( course)?\b|^advanced (course|elective)|^course, 3000/i.test(node.title) && !/ARTH|capstone$/i.test(node.title);
+export const isAdvanced = (node: Node) => /advanced|3000/i.test(node.title);
 
 /**
  * Finds the row each passed course fills: a row that names it first, then a core area,
@@ -65,7 +62,7 @@ export function matchCourses(map: DegreeMap, courses: Courses, passed: string[],
       continue;
     }
     const slot = free.find(node => node.item.core && courses[code]?.core?.includes(node.item.core))
-      ?? free.find(node => fitsSlot(node, code));
+      ?? free.find(node => fitsSlot(node, code, courses));
     if (slot) fill(slot, [code]);
   }
   for (const code of [...left]) {
@@ -76,4 +73,42 @@ export function matchCourses(map: DegreeMap, courses: Courses, passed: string[],
   }
   match.extra = left;
   return match;
+}
+
+export type Marked = Pick<Match, 'half' | 'extra'> & {
+  /** Rows passed because of these courses */
+  rows: string[];
+  /** The course in each open row, new ones only */
+  used: Record<string, string>;
+  choices: Record<string, number>;
+};
+
+/**
+ * Marks courses as passed on a map that may be partly filled already. A course that is on a passed
+ * row is not counted again, and one that fits a passed row without a name gives that row its name.
+ */
+export function markPassed(map: DegreeMap, courses: Courses, passed: string[], done: ReadonlySet<string>, used: Record<string, string>): Marked {
+  const isOpen = (id: string) => !map.byId.get(id)!.item.options;
+  const counted = new Set(map.nodes.filter(node => done.has(node.id)).flatMap(node => used[node.id] ? [used[node.id]] : node.codes));
+  // a course the student had planned for an open row passes that row
+  const planned = map.nodes.filter(node => !done.has(node.id) && used[node.id] && passed.includes(used[node.id]));
+  planned.forEach(node => counted.add(used[node.id]));
+  const left = passed.filter(code => code in courses && !counted.has(code));
+
+  const held = new Set([...done, ...planned.map(node => node.id)]);
+  const nameless = new Set([...done].filter(id => isOpen(id) && !used[id]));
+  const named = matchCourses(map, courses, left, new Set(map.nodes.map(node => node.id).filter(id => !nameless.has(id))));
+  // rows that hold a planned course are only given away when nothing else is left
+  const first = matchCourses(map, courses, named.extra, new Set([...held, ...Object.keys(used)]));
+  const second = matchCourses(map, courses, first.extra, new Set([...held, ...Object.keys(first.rows)]));
+
+  const rows = { ...first.rows, ...second.rows };
+  const slots = Object.entries({ ...named.rows, ...rows }).filter(([id]) => isOpen(id));
+  return {
+    rows: [...planned.map(node => node.id), ...Object.keys(rows)],
+    used: Object.fromEntries(slots.map(([id, codes]) => [id, codes[0]])),
+    choices: { ...first.choices, ...second.choices },
+    half: [...first.half, ...second.half],
+    extra: second.extra
+  };
 }

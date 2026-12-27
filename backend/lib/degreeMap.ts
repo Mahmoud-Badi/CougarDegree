@@ -84,13 +84,20 @@ function pickOptions(rows: { id: string; item: Item }[], choices: Record<string,
   return picked;
 }
 
+/** The degree with courses the student takes on top of it. They go last, and the plan finds their place. */
+export function withAdded(degree: Degree, added: string[], courses: Courses): Degree {
+  if (added.length === 0) return degree;
+  const items = added.map((code): Item => ({ credits: courses[code]?.credits || Number(code.split(' ')[1][1]) || 3, options: [[code]], added: true }));
+  return { ...degree, terms: degree.terms.map((term, t) => t === degree.terms.length - 1 ? { ...term, items: [...term.items, ...items] } : term) };
+}
+
 /**
  * Turns a degree into a graph. `choices` holds the picked option of rows that offer several,
  * `used` the course a student picked for an open row.
  */
 export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record<string, number> = {},
   grades: GradesByCourse = {}, used: Record<string, string> = {}): DegreeMap {
-  const rows = degree.terms.flatMap(({ season, items }, term) => items.map((item, i) => ({ id: `${term}-${i}`, item, term, season })));
+  const rows = degree.terms.flatMap(({ season, items }, term) => items.map((item, i) => ({ id: item.added ? `+${item.options![0][0]}` : `${term}-${i}`, item, term, season })));
   const picked = pickOptions(rows, choices);
   const nodes: Node[] = rows.map(({ id, item, term, season }) => {
     const codes = item.options?.[picked.get(id) ?? 0] ?? item.options?.[0] ?? [];
@@ -103,8 +110,8 @@ export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record
       needs: [],
       standing: 0,
       level: 0,
-      only: only === season || used[id] ? only : undefined,
-      noSummer: season !== 'Summer' && taken.some(code => grades[code] && !grades[code].summer),
+      only: only === season || used[id] || item.added ? only : undefined,
+      noSummer: (season !== 'Summer' || item.added === true) && taken.some(code => grades[code] && !grades[code].summer),
       rate: null,
       load: 0
     };
@@ -114,8 +121,11 @@ export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record
   });
   const byId = new Map(nodes.map(node => [node.id, node]));
 
+  /** What a row stands for: the course a student put there, or else the ones UH names */
+  const takenIn = (node: Node) => used[node.id] ? [used[node.id]] : node.codes;
+
   const rowOf = new Map<string, Node>(); // the row that holds a course, or else the first one that can
-  for (const node of nodes) for (const code of node.codes) if (!rowOf.has(code)) rowOf.set(code, node);
+  for (const node of nodes) for (const code of takenIn(node)) if (!rowOf.has(code)) rowOf.set(code, node);
   for (const node of nodes) {
     for (const code of node.item.options?.flat() ?? []) if (!rowOf.has(code)) rowOf.set(code, node);
   }
@@ -125,7 +135,7 @@ export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record
 
   const lastOf = new Map<string, Node>();
   for (const node of nodes) {
-    for (const code of node.codes) {
+    for (const code of takenIn(node)) {
       const course = courses[code];
       course?.needs?.forEach((group, i) => {
         const loose = degree.loose?.[code]?.[i];
@@ -136,7 +146,7 @@ export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record
       });
       // the catalog sometimes lists nothing for the second part of a sequence
       const second = !course?.needs && partOf(course?.title ?? '');
-      const first = second && second.part > 1 && nodes.find(other => other.term < node.term && other.codes.some(c => {
+      const first = second && second.part > 1 && nodes.find(other => other.term < node.term && takenIn(other).some(c => {
         const part = partOf(courses[c]?.title ?? '');
         return part?.name === second.name && part.part === second.part - 1;
       }));
@@ -144,7 +154,7 @@ export function buildDegreeMap(degree: Degree, courses: Courses, choices: Record
       if (course?.standing) node.standing = Math.max(node.standing, Math.min(course.standing, creditsBefore[node.term]));
     }
     // With nothing that has to come first, keep it within about a semester of the place UH gives it
-    if (node.needs.every(need => need.some(n => n.together)) && isUpperLevel(node.item, node.codes, courses)) node.level = Math.max(0, creditsBefore[node.term] - 15);
+    if (node.needs.every(need => need.some(n => n.together)) && isUpperLevel(node.item, node.codes, courses)) node.level = node.item.added ? Math.min(45, creditsBefore[node.term]) : Math.max(0, creditsBefore[node.term] - 15);
     const key = series(node.item);
     const previous = key && lastOf.get(key);
     if (previous) node.needs.push([{ node: previous.id, together: previous.term === node.term }]);

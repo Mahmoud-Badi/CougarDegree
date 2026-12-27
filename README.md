@@ -1,12 +1,15 @@
 # CougarDegree
 
-A degree planner for University of Houston students, covering 152 degree maps. Live at [cougar-degree.vercel.app](https://cougar-degree.vercel.app/). Free, no account.
+A degree planner for University of Houston students, covering 160 degree plans and 111 minors. Live at [cougar-degree.vercel.app](https://cougar-degree.vercel.app/). Free, no account.
 
 ![The computer science map with 34 credits marked as passed and arrows to the courses that open next](docs/map.jpg)
 
-- **Map.** See a degree as a map of prerequisites. Mark what you have passed, or paste your transcript, and see what you can take next.
+- **Map.** See a degree as a map of prerequisites. Mark what you have passed, or open your transcript PDF, and see what you can take next.
 - **Plan.** Lay out the semesters you have left, with your own start term, credit limit and summer choice. Move any course to another semester and see what that breaks. Share it as a link or print it.
 - **Workload.** Every semester is rated light, normal or heavy from past grades. One tap spreads the hard courses out without moving graduation.
+- **Checklist.** See what is left before graduation: next semester, credits, each core area, the steps UH leaves to you, and the rules that cost students time or money.
+- **Minors.** Find the minors your courses already cover the most, and put the rest in your plan where they cost the fewest extra credits.
+- **GPA.** See the average you need for the GPA you want.
 - **Grades and professors.** See how past students did in a course and compare the professors who taught it.
 - **Switch.** Compare how many of your credits would count toward each of the other degrees.
 - **Courses.** Look up a course to see what it needs and what it opens.
@@ -18,18 +21,20 @@ This started as a hackathon project in 2025. It is not an official UH site, so c
 
 | Data | Source | Year |
 |---|---|---|
-| 152 degree maps | The [UHin4 academic maps](https://www.uh.edu/retention-graduation-initiatives/uhin4/maps/), read from UH's PDFs | 2026-2027 |
+| 156 degree maps | The [UHin4 academic maps](https://www.uh.edu/retention-graduation-initiatives/uhin4/maps/), read from UH's PDFs | 2026-2027, except Public Policy (2025-2026) and Mathematics teachHOUSTON (2024-2025) |
+| 4 degrees without a map | The colleges' own degree plans, typed into [`plans.py`](importer/plans.py): Architecture (2022), Multidisciplinary Engineering (2026-2027), Nursing Second Degree (2023-2024) and RN to BSN (2022-2023) | |
+| 111 minors | UH's list of minors. 43 have their courses, from department pages, in [`minors.py`](importer/minors.py). The other 68 link to UH's page | 2026-2027 list, the page says the year of each source |
 | 4,045 courses | [cougargrades/publicdata](https://github.com/cougargrades/publicdata), a public copy of the undergraduate catalog | 2024-2025 |
 | 118 COSC and MATH courses | Catalog pages saved by hand | 2026-2027 |
-| 37 courses | Named on a map but missing from both catalogs, so they have no prerequisites here | |
+| 38 courses | Named on a map but missing from both catalogs, so they have no prerequisites here | |
 | Grades for 2,454 courses | [UH grade records](https://github.com/cougargrades/publicdata/tree/master/documents/edu.uh.grade_distribution) released through public records requests, collected by CougarGrades | Fall 2021 to Spring 2026, without summer 2025 |
 
 The importer in [`importer/`](importer) turns the PDFs into data and checks its own work:
 
-- It adds up the credits on every map and compares them with the total UH printed. 145 of 152 match. The other 7 are listed in the importer with the arithmetic slip in UH's PDF that explains each one.
-- It compares prerequisites with the order UH prints the courses in. 3,398 of 3,443 links agree. The other 45 are relaxed (same semester allowed, or not enforced), so the planner never contradicts UH's own map.
-- [`grades.py`](importer/grades.py) adds up 1.6 million grades and drops by course and by professor. It covers 1,077 of the 1,191 courses named on maps, and leaves out every course and professor with fewer than 20 grades. Where UH's average counts a "satisfactory" as zero, it uses the letter grades instead.
-- The same records show which courses only run in fall or only in spring. UH's maps agree 584 times and disagree 31 times. Where they disagree, the map wins.
+- It adds up the credits on every map and compares them with the total UH printed. 148 of 156 match. The other 8 are listed in the importer with the arithmetic slip in UH's PDF that explains each one.
+- It compares prerequisites with the order UH prints the courses in. 3,555 of 3,603 links agree. The other 48 are relaxed (same semester allowed, or not enforced), so the planner never contradicts UH's own map.
+- [`grades.py`](importer/grades.py) adds up 1.6 million grades and drops by course and by professor. It covers 1,109 of the 1,227 courses named on maps, and leaves out every course and professor with fewer than 20 grades. Where UH's average counts a "satisfactory" as zero, it uses the letter grades instead.
+- The same records show which courses only run in fall or only in spring. UH's maps agree 611 times and disagree 31 times. Where they disagree, the map wins.
 - Rows the reader could not handle are typed in by hand in [`corrections.py`](importer/corrections.py), next to the map and semester they belong to.
 
 ## How the planner works
@@ -38,21 +43,26 @@ There is no AI in the planner. The same courses always give the same plan.
 
 1. Each map becomes a graph. A prerequisite is a list of groups, and you need one course from every group. Some are fine to take in the same semester.
 2. If UH's own semester order still fits, the plan keeps it.
-3. If not, it packs your remaining courses in many different orders, putting long prerequisite chains first, keeps the plan with the fewest semesters, then evens out the credits.
-
+3. If not, it packs your remaining courses in many different orders, putting long prerequisite chains and once-a-year courses first, keeps the plan with the fewest semesters, then evens out the credits.
 4. It keeps courses out of semesters they have not run in.
 
 ### Workload
 
 A course's difficulty is the share of past students who got a D or an F, or dropped. A semester's weight is its credits, each counted `1 + 2 × share` times. "Heavy" means heavier than about 5 in 6 of the semesters on UH's own maps.
 
-"Spread out the hard courses" starts from the plan and keeps moving one course, or swapping two, while that evens out the weights and breaks no rule. On 912 generated plans this cut heavy semesters from 499 to 106, with the same graduation date every time.
+"Spread out the hard courses" starts from the plan and keeps moving one course, or swapping two, while that evens out the weights and breaks no rule. On 912 generated plans for the first 152 maps this cut heavy semesters from 499 to 106, with the same graduation date every time.
 
 This measures grades, not hours. A small upper-level class can look easier than it is, because the students who reach it are the ones who passed everything before it.
 
+### Transcripts and grades
+
+A transcript is read in the browser with pdf.js and is not sent anywhere. The reader takes the course, credits and grade from each line: failed and dropped courses are left out, courses in progress count as passed for the plan, and a course that is already on the map is not counted twice. Grades stay in the browser's storage and are never part of a shared link.
+
+It was tested on made-up transcripts, not on a real one from UH yet.
+
 ### Tests
 
-The tests build plans for all 152 degrees from 1,824 generated starting points and check every one, before and after spreading: no course before its prerequisites, no semester over the limit, no course in a season it does not run in, nothing missing and nothing repeated.
+The tests build plans for all 160 degrees from 1,920 generated starting points and check every one, before and after spreading: no course before its prerequisites, no semester over the limit, no course in a season it does not run in, nothing missing and nothing repeated.
 
 Finding the shortest plan is a hard scheduling problem, so this one is not always the shortest. On 1,216 generated cases, about 1 in 10 came out one semester longer than a simple lower bound, and none came out more than one longer. That was measured before the planner knew which season a course runs in.
 
@@ -144,7 +154,7 @@ importer/              PDFs and catalog to JSON, with checks
 backend/
   app/                 Pages, share images and the API route
   components/          The map, the planner and search
-  lib/                 Graph, planner, transcript matching
+  lib/                 Graph, planner, minors, GPA, transcript reader
   lib/catalog/         Search and answers
   public/data/         Generated data
   scripts/             Database loading and the evaluation
@@ -153,10 +163,11 @@ backend/
 ## Known limits
 
 - Outside COSC and MATH, prerequisites are from 2024-2025. Some will have changed.
-- It does not check grades, GPA, residency, advanced hours, transfer rules, admission to a college, or next semester's class schedule and professors.
-- Maps are for students starting in 2026-2027. Earlier students may follow an older catalog.
+- It does not check minimum grades, residency, a college's advanced hours, transfer rules, admission to a college, or next semester's class schedule and professors.
+- Most maps are for students starting in 2026-2027. Earlier students may follow an older catalog.
 - Professor reviews are links to Rate My Professors, because its terms do not allow copying them.
-- UH publishes no UHin4 map for some degrees, such as the Bachelor of Architecture, so they are missing here.
+- Music Therapy (B.M.T.) is missing, and Finance has no separate plans for its tracks, because UH's open pages do not list their courses.
+- Some minor sources are old or have no date. The LGBT Studies and Women's Studies lists are from 2016. The site shows this next to each minor.
 - Ask the catalog uses free quotas and allows 20 questions an hour per visitor.
 
 ## Credits

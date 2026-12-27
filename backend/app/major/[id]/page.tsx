@@ -38,18 +38,19 @@ export default async function MajorPage({ params }: PageProps<'/major/[id]'>) {
       <section className="major-head">
         <ViewTransition name={`major-${degree.id}`} share="morph" default="none"><h1>{degree.major}</h1></ViewTransition>
         <p>
-          {degree.degree}{degree.track && `, ${degree.track}`}, {degree.credits} credits. <a href={degree.source}>UH&apos;s 2026-2027 map (PDF)</a>
+          {degree.degree}{degree.track && `, ${degree.track}`}, {degree.credits} credits. <a href={degree.source}>UH&apos;s {degree.year} {degree.source.includes('/maps/') ? 'map' : 'degree plan'}</a>
           {related.length > 0 && <> Also as {related.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link href={`/major/${d.id}`}>{d.degree}{d.track && ` ${d.track}`}</Link></span>)}</>}
         </p>
+        {(degree.entry || degree.note) && <p>{degree.entry} {degree.note}</p>}
       </section>
       <Planner degree={degree} courses={onMap} core={core} grades={past} />
       <section className="check">
         <h2>Check these yourself</h2>
         <ul>
-          <li><b>Your catalog year.</b> This is the 2026-2027 map. If you started earlier, you probably follow the map of that year, which UH keeps on its <a href={UH_MAPS}>maps page</a>.</li>
+          <li><b>Your catalog year.</b> This comes from {degree.year}. If you started in another year, you probably follow the map of that year, which UH keeps on its <a href={UH_MAPS}>maps page</a>.</li>
           <li><b>When a class runs.</b> The plan avoids semesters a course has not run in for five years. It does not know next semester&apos;s class schedule.</li>
           <li><b>How hard it is for you.</b> Difficulty and heavy semesters come from past grades. They say nothing about hours of work or your own strengths.</li>
-          <li><b>Rules outside the map.</b> Minimum grades, GPA, residency, advanced hours and admission to the college are not checked here.</li>
+          <li><b>Rules outside the map.</b> Minimum grades, residency, your college&apos;s advanced hours and admission to the college are not checked here.</li>
           <li><b>Recent changes.</b> Prerequisites come from the 2024-2025 catalog, except COSC and MATH, which are 2026-2027.</li>
         </ul>
       </section>

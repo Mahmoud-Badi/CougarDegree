@@ -74,9 +74,11 @@ SUMMERS = {
  '152':[(6,['2|NURS 4212 or NURS 4216 or NURS 4218 or NURS 4220 or NURS 4297|NURS Elective (May mini session)'])],
 }
 # Places where the rows printed by UH do not add up to the total printed by UH. The rows are kept.
-UH_ARITHMETIC = {'013','022','049','031','131','133','149'}
+UH_ARITHMETIC = {'013','022','049','031','131','133','149','153'}
 # Degree names that are missing from the top of the page or need the track added
 NAMES = {
+ '153':('B.A.','Public Policy',''),'154':('B.S.','Public Policy',''),
+ '155':('B.A.','Mathematics','teachHOUSTON'),'156':('B.S.','Mathematics','teachHOUSTON'),
  '006':('B.A.','Art','Art EC-12 Certification Track'),'008':('B.F.A.','Photography/Video',''),'024':('B.A.','Music',''),
  '018':('B.M.','Music','Music Marketing'),'019':('B.M.','Music','Nonprofit Leadership'),'020':('B.M.','Music Education','Choral (Voice, Organ, Piano)'),'021':('B.M.','Music Education','Instrumental (Brass, Percussion, Strings, Woodwinds)'),'022':('B.M.','Music','Composition'),
  '027':('B.F.A.','Theatre','Acting'),'037':('B.B.A.','Entrepreneurship',''),
@@ -95,3 +97,12 @@ NAMES = {
  '130':('B.A.',"Women's, Gender & Sexuality Studies",''),
  '147':('B.S.','Mathematics','Data Science'),'148':('B.S.','Mathematics','Mathematical Finance'),
 }
+RESEARCH = '3|BIOL 4340 or CHEM 4340 or PHYS 4340|Research Methods'
+SPLIT.update({('155',6,'BIOL/CHEM/'): [RESEARCH], ('156',6,'BIOL/C HEM/'): [RESEARCH]})
+for number in ('155', '156'):
+    SPLIT.update({
+        (number,6,'MATH 43XX'): ['3||MATH course, 4000 level, for the senior sequence'],
+        (number,7,'MATH 43XX 4000-level Math El'): ['3||MATH Elective, 4000 level'],
+        (number,7,'MATH 43XX 4000-level MATH El'): ['3||MATH Elective, 4000 level'],
+        (number,7,'MATH 43XX 4000-level Math for'): ['3||MATH course, 4000 level, for the senior sequence'],
+    })

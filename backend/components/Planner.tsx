@@ -2,14 +2,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { track } from '@vercel/analytics';
 import { AnimatePresence, motion } from 'motion/react';
-import { buildDegreeMap, openRows, toggle } from '@/lib/degreeMap';
+import { buildDegreeMap, openRows, toggle, withAdded } from '@/lib/degreeMap';
 import type { GradesByCourse } from '@/lib/grades';
 import { findCourses, type CourseName } from '@/lib/majors';
+import { counts, placeCourses, type Minor } from '@/lib/minors';
 import { lowerFirst, plural, rowLabel, termName } from '@/lib/names';
-import { codesIn, matchCourses } from '@/lib/passed';
-import { CREDIT_LIMITS, emptyState, fromQuery, startTerms, toQuery, type PlanState } from '@/lib/planState';
+import { markPassed } from '@/lib/passed';
+import { addedIn, CREDIT_LIMITS, emptyState, fromQuery, startTerms, toQuery, type PlanState } from '@/lib/planState';
+import { NO_RECORD, recordOf, type StudentRecord } from '@/lib/record';
 import { applyMoves, cannotWait, loadIn, moveTargets, planRest, spreadOut, troubles, weightOf, type PlannedTerm, type Trouble, type When } from '@/lib/schedule';
+import { readTranscript, settle } from '@/lib/transcript';
 import type { Courses, Degree } from '@/lib/types';
+import { Checklist } from './Checklist';
 import { Combobox } from './Combobox';
 import { CourseBoard, type Column, type RowState } from './CourseBoard';
 import { DetailsDialog } from './DetailsDialog';
@@ -28,21 +32,33 @@ type Props = {
   grades: GradesByCourse;
 };
 
+type View = 'map' | 'plan' | 'check';
+const TABS: Record<View, string> = { map: 'My courses', plan: 'My plan', check: 'Checklist' };
+
 const list = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
-export function Planner({ degree, courses, core, grades }: Props) {
-  const [state, setState] = useState<PlanState>(() => emptyState(buildDegreeMap(degree, courses), new Date(2026, 11, 1)));
+export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }: Props) {
+  const [state, setState] = useState<PlanState>(() => emptyState(buildDegreeMap(degree, mapCourses), new Date(2026, 11, 1)));
+  const [record, setRecord] = useState<StudentRecord>(NO_RECORD);
   const [today, setToday] = useState<Date | null>(null);
-  const [view, setView] = useState<'map' | 'plan'>('map');
+  const [view, setView] = useState<View>('map');
   const [message, setMessage] = useState('');
   const [details, setDetails] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
   const [names, loadNames] = useJson<CourseName[]>('/data/search.json');
+  const [minors, loadMinors] = useJson<Minor[]>('/data/minors.json');
+  const [allCourses, loadCourses] = useJson<Courses>('/data/courses.json');
+  const [allGrades, loadGrades] = useJson<GradesByCourse>('/data/grades.json');
   const top = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
   const storageKey = `plan:${degree.id}`;
 
-  const map = buildDegreeMap(degree, courses, state.choices, grades, state.used);
+  // the page brings the courses of its own map; the rest load when the student adds others
+  const courses = allCourses ?? mapCourses;
+  const grades = allGrades ?? mapGrades;
+  const mapOf = ({ added, choices, used }: Pick<PlanState, 'added' | 'choices' | 'used'>) =>
+    buildDegreeMap(withAdded(degree, added, courses), courses, choices, grades, used);
+  const map = mapOf(state);
   const done = new Set(state.done);
   const open = openRows(map, done);
   const states: Record<string, RowState> = Object.fromEntries(map.nodes.map(({ id }) =>
@@ -58,7 +74,8 @@ export function Planner({ degree, courses, core, grades }: Props) {
     const now = new Date();
     const query = new URLSearchParams(location.search);
     const passed = query.get('passed');
-    let start: PlanState | null = fromQuery(map, query, now);
+    const linked = mapOf({ added: addedIn(query), choices: {}, used: {} });
+    let start: PlanState | null = fromQuery(linked, query, now);
     let known = Boolean(start || passed);
     if (!start) {
       try {
@@ -67,13 +84,15 @@ export function Planner({ degree, courses, core, grades }: Props) {
         start = { ...emptyState(map, now), ...saved };
       } catch { start = emptyState(map, now); }
     }
-    const rows = new Set(map.nodes.map(node => node.id));
+    const rows = new Set(mapOf(start!).nodes.map(node => node.id));
     start = { ...start!, done: start!.done.filter(id => rows.has(id)) };
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToday(now);
     setState(start);
     setGuide(!known);
-    if (query.get('view') === 'plan') setView('plan');
+    try { setRecord({ ...NO_RECORD, ...JSON.parse(localStorage.getItem('record') ?? 'null') }); } catch { /* nothing kept */ }
+    const wanted = query.get('view');
+    if (wanted === 'plan' || wanted === 'check') setView(wanted);
     if (location.search) history.replaceState(null, '', location.pathname);
     if (passed) void addCourses(passed.split('_').map(code => code.replace(/(\d{4})$/, ' $1')), start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -87,33 +106,91 @@ export function Planner({ degree, courses, core, grades }: Props) {
     } catch { /* private window: nothing is remembered */ }
   }, [state, today, storageKey, degree.id]);
 
-  async function addCourses(codes: string[], from: PlanState = state) {
+  const needsAll = view === 'check' || state.minor !== null || state.added.length > 0 || Object.keys(state.used).length > 0;
+  useEffect(() => {
+    if (!needsAll) return;
+    loadCourses();
+    loadGrades();
+    loadMinors();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsAll]);
+
+  function keepRecord(next: StudentRecord) {
+    setRecord(next);
+    try {
+      if (next === NO_RECORD) localStorage.removeItem('record');
+      else localStorage.setItem('record', JSON.stringify(next));
+    } catch { /* private window: nothing is remembered */ }
+  }
+
+  async function addCourses(codes: string[], from: PlanState = state, note = '') {
     const all = await loadJson<Courses>('/data/courses.json').catch(() => courses);
-    const match = matchCourses(map, all, codes.filter(code => code in all && !Object.values(from.used).includes(code)), new Set(from.done));
-    const rows = Object.entries(match.rows);
-    const already = (code: string) => from.done.some(id => map.byId.get(id)!.codes.includes(code));
-    const extra = match.extra.filter(code => !already(code));
+    const map = buildDegreeMap(withAdded(degree, from.added, all), all, from.choices, {}, from.used);
+    const { rows, used, choices, half, extra } = markPassed(map, all, codes, new Set(from.done), from.used);
     setState({
       ...from,
-      done: [...from.done, ...rows.map(([id]) => id)],
-      choices: { ...from.choices, ...match.choices },
-      used: { ...from.used, ...Object.fromEntries(rows.filter(([id]) => !map.byId.get(id)!.item.options).map(([id, c]) => [id, c[0]])) },
+      done: [...from.done, ...rows],
+      choices: { ...from.choices, ...choices },
+      used: { ...from.used, ...used },
       extra: [...new Set([...from.extra, ...extra])]
     });
-    const slots = rows.filter(([id]) => !map.byId.get(id)!.item.options).map(([id, c]) => `${c[0]} as ${map.byId.get(id)!.title}`);
+    const slots = rows.filter(id => used[id]).map(id => `${used[id]} as ${map.byId.get(id)!.title}`);
     setMessage([
+      note,
       rows.length > 0 ? `Marked ${plural(rows.length, 'row')} as passed${slots.length > 0 && slots.length < 4 ? `, with ${list(slots)}` : ''}.` : 'Nothing new to mark.',
-      ...match.half.filter(h => !already(h.code)).map(h => `${h.code} counts together with ${list(h.missing)}, so add that too.`),
+      ...half.map(({ code, missing }) => `${code} counts together with ${list(missing)}, so add that too.`),
       extra.length > 0 ? `This map has no room for ${list(extra)}. Ask your advisor how ${extra.length > 1 ? 'they count' : 'it counts'}.` : ''
     ].filter(Boolean).join(' '));
   }
 
   /** Marks courses from a pasted text. False when there are not enough to call it a transcript. */
-  function addText(text: string, atLeast = 2): boolean {
-    const found = codesIn(text, names ? new Set(names.map(([code]) => code)) : { has: () => true });
-    if (found.length < atLeast) return false;
-    void addCourses(found);
+  function addText(text: string, courseNames: CourseName[] | null = names, atLeast = 2): boolean {
+    const transcript = readTranscript(text, courseNames ? new Set(courseNames.map(([code]) => code)) : { has: () => true });
+    const { passed, taking, failed, dropped } = settle(transcript.attempts);
+    if (new Set(transcript.attempts.map(attempt => attempt.code)).size < atLeast) return false;
+    if (transcript.attempts.some(attempt => attempt.grade)) keepRecord(recordOf(transcript, record.target));
+    const skipped = [...failed, ...dropped];
+    void addCourses([...passed, ...taking], state, [
+      taking.length > 0 ? `Counting ${list(taking)} as passed, since you are taking ${taking.length > 1 ? 'them' : 'it'} now.` : '',
+      skipped.length > 0 ? `Left out ${list(skipped)}, failed or dropped.` : ''
+    ].filter(Boolean).join(' '));
     return true;
+  }
+
+  async function addTranscript(text: string): Promise<boolean> {
+    const read = addText(text, await loadJson<CourseName[]>('/data/search.json'), 1);
+    if (read) setGuide(false);
+    return read;
+  }
+
+  /** Plans courses in open rows of the degree, and the rest on top of it */
+  function planCourses(codes: string[]) {
+    const { used, choices, extra } = placeCourses(codes, map, done, state.used, courses);
+    update({ choices: { ...state.choices, ...choices }, used: { ...state.used, ...used }, added: [...new Set([...state.added, ...extra])] });
+    setMessage(extra.length === 0 ? `${list(codes)} ${codes.length > 1 ? 'are' : 'is'} in your plan, with no extra credits.`
+      : `${list(extra)} ${extra.length > 1 ? 'are' : 'is'} on top of your degree, since no open row is left for ${extra.length > 1 ? 'them' : 'it'}.`);
+  }
+
+  /** The state without some courses the student planned. Rows UH names stay. */
+  function without(codes: string[]): Partial<PlanState> {
+    const rows = new Set(codes.map(code => `+${code}`));
+    const keep = ([id, code]: [string, string]) => done.has(id) || !codes.includes(code);
+    return {
+      used: Object.fromEntries(Object.entries(state.used).filter(keep)),
+      added: state.added.filter(code => !codes.includes(code)),
+      done: state.done.filter(id => !rows.has(id)),
+      moves: Object.fromEntries(Object.entries(state.moves).filter(([id]) => !rows.has(id)))
+    };
+  }
+  const isPlanned = (code: string) => state.added.includes(code) || Object.entries(state.used).some(([id, used]) => used === code && !done.has(id));
+
+  function pickMinor(id: string | null) {
+    const old = minors?.find(minor => minor.id === state.minor);
+    const picked = [...state.added.filter(code => !done.has(`+${code}`)), ...Object.values(state.used)].filter(code => isPlanned(code) && old?.rules?.some(rule => counts(rule, code)));
+    update({ ...(id ? {} : without(picked)), minor: id });
+    setMessage('');
+    if (id) track('minor', { minor: id });
+    document.getElementById('minor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /** Marks these rows and what they need as passed, or clears them when they all are */
@@ -134,16 +211,16 @@ export function Planner({ degree, courses, core, grades }: Props) {
       : `Also cleared ${plural(others, 'course')} that needed ${name}.`);
   }
 
-  function show(next: 'map' | 'plan') {
+  function show(next: View) {
     setView(next);
     setGuide(false);
     setMessage('');
-    if (next === 'plan') track('plan', { degree: degree.id });
+    if (next !== 'map') track(next, { degree: degree.id });
     top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async function share() {
-    const url = `${location.origin}${location.pathname}?${toQuery(map, state)}${view === 'plan' ? '&view=plan' : ''}`;
+    const url = `${location.origin}${location.pathname}?${toQuery(map, state)}${view === 'map' ? '' : `&view=${view}`}`;
     track('share', { degree: degree.id });
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       await navigator.share({ title: `${degree.major} plan`, url }).catch(() => {});
@@ -158,8 +235,8 @@ export function Planner({ degree, courses, core, grades }: Props) {
     setMessage('');
   }
 
-  const auto = view === 'plan' ? planRest(map, done, state) : [];
-  const spread = view === 'plan' ? spreadOut(map, done, auto, state.limit) : [];
+  const auto = view !== 'map' ? planRest(map, done, state) : [];
+  const spread = view !== 'map' ? spreadOut(map, done, auto, state.limit) : [];
   const heavyIn = (terms: PlannedTerm[]) => terms.filter(term => weightOf(map, term) === 'heavy');
   const peak = (terms: PlannedTerm[]) => Math.max(0, ...terms.map(term => loadIn(map, term)));
   const canSpread = heavyIn(auto).length > 0 && (heavyIn(spread).length < heavyIn(auto).length || peak(spread) < peak(auto) - 1);
@@ -201,10 +278,10 @@ export function Planner({ degree, courses, core, grades }: Props) {
       <div className="planner" ref={top}>
         <div className="planner-bar">
           <div className="tabs" role="tablist" aria-label="View">
-            {(['map', 'plan'] as const).map(name => (
+            {(Object.keys(TABS) as View[]).map(name => (
               <button key={name} type="button" role="tab" aria-selected={view === name} onClick={() => show(name)}>
                 {view === name && <motion.span layoutId="tab" className="tab-mark" transition={{ type: 'spring', stiffness: 400, damping: 36 }} />}
-                <span>{name === 'map' ? 'My courses' : 'My plan'}</span>
+                <span>{TABS[name]}</span>
               </button>
             ))}
           </div>
@@ -221,7 +298,7 @@ export function Planner({ degree, courses, core, grades }: Props) {
             <button type="button" className="button-quiet" onClick={() => print()}>Print</button>
             {(done.size > 0 || state.extra.length > 0) && (
               <button type="button" className="button-quiet" onClick={() => {
-                update({ done: [], used: {}, choices: {}, extra: [], moves: {}, spread: false });
+                update({ done: [], used: {}, choices: {}, extra: [], minor: null, added: [], moves: {}, spread: false });
                 setMessage('');
                 setGuide(view === 'map');
               }}>Clear</button>
@@ -239,11 +316,17 @@ export function Planner({ degree, courses, core, grades }: Props) {
                 <label>Take up to <Select value={String(state.limit)} options={CREDIT_LIMITS.map(String)} onChange={value => update({ limit: Number(value) })} /> credits a semester</label>
                 <label>Summer classes <Select value={state.summers ? 'yes' : 'no'} options={['no', 'yes']} onChange={value => update({ summers: value === 'yes' })} /></label>
               </div>
-              {over && moved ? <p>{termName(over)} is over your {state.limit} credit limit.</p> : over && <p>One course is bigger than your limit, so its semester goes over.</p>}
+              {over && moved ? <p>{termName(over)} is over your {state.limit} credit limit.</p>
+                : over && <p>{over.ids.length > 1 ? 'Some courses have to be taken together' : 'One course is bigger than your limit'}, so {termName(over)} goes over it.</p>}
+            </motion.div>
+          ) : view === 'check' ? (
+            <motion.div key="check" className="plan-head" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
+              <h2>{total === passedCredits ? 'Every credit is done' : `${total - passedCredits} credits to go`}</h2>
+              <p className="planner-tip">{last ? `Your plan has you graduating after ${termName(last)}. This is what stands in between.` : 'Check the last steps below.'}</p>
             </motion.div>
           ) : guide ? (
             <Start key="start" terms={degree.terms.map(term => `Year ${term.year} ${term.season}`)} onNew={() => show('plan')} onClose={() => setGuide(false)}
-              onTranscript={text => { const read = addText(text, 1); if (read) setGuide(false); return read; }}
+              onTranscript={addTranscript}
               onThrough={term => { toggleAll(map.nodes.filter(node => node.term <= term).map(node => node.id)); setGuide(false); }} />
           ) : (
             <motion.p key="map" className="planner-tip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
@@ -278,10 +361,10 @@ export function Planner({ degree, courses, core, grades }: Props) {
           </div>
         )}
 
-        <CourseBoard map={map} columns={columns} states={states} used={state.used} choices={state.choices} urgent={urgent}
+        {view !== 'check' && <CourseBoard map={map} columns={columns} states={states} used={state.used} choices={state.choices} urgent={urgent}
           trouble={new Map(wrong.map(({ id, why }) => [id, why]))} label={view === 'map' ? `${degree.major} degree map` : 'My semester plan'}
           onCard={view === 'map' ? togglePassed : setDetails} onDetails={setDetails}
-          onColumn={view === 'map' ? toggleAll : undefined} onMove={view === 'plan' ? move : undefined} />
+          onColumn={view === 'map' ? toggleAll : undefined} onMove={view === 'plan' ? move : undefined} />}
 
         {view === 'plan' && urgent!.size > 0 && (
           <p className="planner-tip">Courses marked &ldquo;Can&apos;t wait&rdquo; start the longest chain. Put one off and you finish later.</p>
@@ -292,6 +375,14 @@ export function Planner({ degree, courses, core, grades }: Props) {
         )}
       </div>
 
+      {view === 'check' && (
+        <Checklist degree={degree} map={map} done={done} state={state} plan={plan} courses={courses} grades={grades} minors={minors} record={record}
+          onDetails={setDetails} onPlan={() => show('plan')} onText={addTranscript} onMinor={pickMinor} onAdd={planCourses}
+          onRemove={code => isPlanned(code) ? () => update(without([code])) : undefined}
+          onTick={id => update({ ticked: state.ticked.includes(id) ? state.ticked.filter(other => other !== id) : [...state.ticked, id] })}
+          onRecord={change => keepRecord({ ...record, ...change })} onForget={() => keepRecord(NO_RECORD)} />
+      )}
+
       <div className="dock">
         <div className="dock-bar" role="progressbar" aria-label="Credits passed" aria-valuemin={0} aria-valuemax={total} aria-valuenow={passedCredits}>
           <motion.span animate={{ scaleX: passedCredits / total }} initial={false} transition={{ type: 'spring', stiffness: 160, damping: 26 }} />
@@ -299,17 +390,18 @@ export function Planner({ degree, courses, core, grades }: Props) {
         <p aria-live="polite">
           <b>{passedCredits} of {total} credits.</b>{' '}
           <span>{message || (passedCredits === 0 ? view === 'map' ? 'Tap a course you have passed.' : 'This is the whole degree.'
-            : view === 'plan' ? `${total - passedCredits} left.`
+            : view !== 'map' ? `${total - passedCredits} left.`
             : openCourses.length > 0 ? `Open next: ${openCourses.slice(0, 4).map(node => rowLabel(node, state.choices[node.id])).join(', ')}${openCourses.length > 4 ? ` and ${openCourses.length - 4} more` : ''}.` : '')}</span>
         </p>
         <div className="dock-actions">
           {view === 'map'
             ? <button type="button" className="button-light" onClick={() => show('plan')}>{done.size > 0 ? 'Plan the rest' : 'Plan it'}</button>
-            : <button type="button" className="button-light" onClick={() => show('map')}>Edit courses</button>}
+            : view === 'plan' ? <button type="button" className="button-light" onClick={() => show('check')}>What&apos;s left</button>
+            : <button type="button" className="button-light" onClick={() => show('plan')}>See my plan</button>}
         </div>
       </div>
 
-      <DetailsDialog id={details} credits={passedCredits} map={map} courses={courses} core={core} grades={grades}
+      <DetailsDialog id={details} names={names} onNames={loadNames} credits={passedCredits} map={map} courses={courses} core={core} grades={grades}
         why={details ? problemAt(wrong, details) : undefined}
         term={plan.filter(term => details && term.ids.includes(details)).map(termName)[0]}
         targets={view === 'plan' && details && !done.has(details) ? moveTargets(base, state.start).map(term => {
@@ -327,7 +419,7 @@ export function Planner({ degree, courses, core, grades }: Props) {
         }}
         onToggle={togglePassed} onClose={() => setDetails(null)} />
 
-      <SwitchMajor current={degree} codes={[...codes, ...state.extra]} cores={cores} />
+      {!degree.entry && <SwitchMajor current={degree} codes={[...codes, ...state.extra]} cores={cores} />}
     </>
   );
 }

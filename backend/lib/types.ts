@@ -9,6 +9,8 @@ export type Item = {
   /** Core area code, for rows any approved core course can fill */
   core?: string;
   title?: string;
+  /** A course the student takes on top of the degree, such as for a minor */
+  added?: boolean;
 };
 
 export type Degree = {
@@ -20,6 +22,11 @@ export type Degree = {
   department: string;
   credits: number;
   source: string;
+  /** Year of the map or degree plan the rows come from */
+  year: string;
+  /** Who can enter, for programs a new student cannot start */
+  entry?: string;
+  note?: string;
   terms: { season: Season; year: number; items: Item[] }[];
   /** Prerequisites UH's own map does not follow, by course and group number */
   loose?: Record<string, Record<string, 'together' | 'any'>>;

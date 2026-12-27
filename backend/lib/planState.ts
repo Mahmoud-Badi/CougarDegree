@@ -11,6 +11,12 @@ export type PlanState = {
   choices: Record<string, number>;
   /** Passed courses no row has room for */
   extra: string[];
+  /** Id of the minor or track */
+  minor: string | null;
+  /** Courses planned on top of the degree */
+  added: string[];
+  /** Things to do that the student ticked off. Not part of a link. */
+  ticked: string[];
   start: When;
   limit: number;
   summers: boolean;
@@ -19,7 +25,7 @@ export type PlanState = {
   moves: Moves;
 };
 
-export const CREDIT_LIMITS = [6, 9, 12, 13, 14, 15, 16, 17, 18, 19, 21];
+export const CREDIT_LIMITS = [6, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 const SEASONS: Season[] = ['Spring', 'Summer', 'Fall'];
 
 /** The next semester a student can still register for */
@@ -34,7 +40,11 @@ export function upcomingTerm(today: Date): When {
 export function emptyState(map: DegreeMap, today: Date): PlanState {
   const terms = Object.values(Object.groupBy(map.nodes, node => node.term));
   const biggest = Math.max(...terms.map(nodes => nodes!.reduce((sum, node) => sum + node.credits, 0)));
-  return { done: [], used: {}, choices: {}, extra: [], start: upcomingTerm(today), limit: Math.min(18, Math.max(15, biggest)), summers: false, spread: false, moves: {} };
+  const empty = { done: [], used: {}, choices: {}, extra: [], minor: null, added: [], ticked: [], spread: false, moves: {} };
+  // a program that starts outside the fall runs in fixed steps, summers included
+  const { season } = map.nodes[0];
+  if (season !== 'Fall') return { ...empty, start: startTerms(today).find(term => term.season === season)!, limit: biggest, summers: true };
+  return { ...empty, start: upcomingTerm(today), limit: Math.min(18, Math.max(15, biggest)), summers: false };
 }
 
 export function toQuery(map: DegreeMap, state: PlanState): string {
@@ -53,6 +63,8 @@ export function toQuery(map: DegreeMap, state: PlanState): string {
   if (Object.keys(state.used).length > 0) query.set('u', pairs(state.used));
   if (Object.keys(state.choices).length > 0) query.set('c', pairs(state.choices));
   if (state.extra.length > 0) query.set('x', state.extra.join('_').replaceAll(' ', ''));
+  if (state.minor) query.set('n', state.minor);
+  if (state.added.length > 0) query.set('a', state.added.join('_').replaceAll(' ', ''));
   query.set('s', `${state.start.season}${state.start.year}`);
   query.set('l', String(state.limit));
   if (state.summers) query.set('summer', '1');
@@ -61,6 +73,13 @@ export function toQuery(map: DegreeMap, state: PlanState): string {
   if (moves.length > 0) query.set('m', pairs(Object.fromEntries(moves)));
   return query.toString();
 }
+
+const readCode = (text: string) => text.replace(/^([A-Z]{3,4})(\d{4})$/, '$1 $2');
+const isCode = (text: string) => /^[A-Z]{3,4} \d{4}$/.test(text);
+const codeList = (text: string | null) => [...new Set((text ?? '').split('_').map(readCode).filter(isCode))];
+
+/** Courses on top of the degree. They are rows too, so the map has to have them before the rest of a link is read. */
+export const addedIn = (query: URLSearchParams) => codeList(query.get('a')).slice(0, 20);
 
 /** Reads a shared link. Anything that does not fit this degree is dropped. */
 export function fromQuery(map: DegreeMap, query: URLSearchParams, today: Date): PlanState | null {
@@ -73,13 +92,14 @@ export function fromQuery(map: DegreeMap, query: URLSearchParams, today: Date): 
     const node = map.nodes[Number(i)];
     return value && node ? [[node, value] as const] : [];
   });
-  const readCode = (text: string) => text.replace(/^([A-Z]{3,4})(\d{4})$/, '$1 $2');
-  const isCode = (text: string) => /^[A-Z]{3,4} \d{4}$/.test(text);
   for (const [node, value] of pairs('u')) if (isCode(readCode(value))) state.used[node.id] = readCode(value);
-  state.extra = (query.get('x') ?? '').split('_').map(readCode).filter(isCode);
+  state.extra = codeList(query.get('x'));
+  state.added = addedIn(query);
   for (const [node, value] of pairs('c')) {
     if (Number(value) < (node.item.options?.length ?? 0)) state.choices[node.id] = Number(value);
   }
+  const minor = query.get('n');
+  if (minor && /^[a-z0-9-]{1,80}$/.test(minor)) state.minor = minor;
   const start = query.get('s')?.match(/^(Spring|Summer|Fall)(20\d\d)$/);
   if (start) state.start = { season: start[1] as Season, year: Number(start[2]) };
   const limit = Number(query.get('l'));

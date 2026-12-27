@@ -35,7 +35,9 @@ function problems(m: DegreeMap, done: Set<string>, plan: PlannedTerm[], limit: n
   for (const term of plan) {
     for (const id of term.ids) if (!runsIn(m.byId.get(id)!, term.season)) found.push(`${m.byId.get(id)!.title} does not run in ${term.season}`);
   }
-  for (const term of plan) if (term.credits > limit && term.ids.length > 1) found.push(`${term.season} ${term.year} has ${term.credits} credits`);
+  // rows that have to be taken together may be bigger than the limit
+  const together = (ids: string[]) => ids.every(id => m.byId.get(id)!.needs.some(need => need.some(n => n.together && ids.includes(n.node))));
+  for (const term of plan) if (term.credits > limit && term.ids.length > 1 && !together(term.ids)) found.push(`${term.season} ${term.year} has ${term.credits} credits`);
   return found;
 }
 
@@ -103,7 +105,7 @@ test('only one semester of music lessons is planned at a time', () => {
   }
 });
 
-describe('all 152 degrees', () => {
+describe('every degree', () => {
   test('marking any row passed leaves no gap, and clearing it leaves nothing stranded', () => {
     for (const degree of degrees) {
       const m = build(degree);
@@ -120,7 +122,7 @@ describe('all 152 degrees', () => {
     for (const degree of degrees) {
       const m = build(degree);
       const summers = degree.terms.some(t => t.season === 'Summer');
-      const plan = planRest(m, new Set(), { ...fall, limit: 21, summers });
+      const plan = planRest(m, new Set(), { start: { season: degree.terms[0].season, year: 2027 }, limit: 21, summers });
       expect([degree.id, problems(m, new Set(), plan, 21)]).toEqual([degree.id, []]);
       expect([degree.id, plan.length <= degree.terms.length]).toEqual([degree.id, true]);
     }

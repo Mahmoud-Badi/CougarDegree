@@ -11,6 +11,8 @@ from pathlib import Path
 
 from corrections import NAMES, ROWS, SPLIT, SUMMERS, TITLES, UH_ARITHMETIC
 from courses import load_courses
+from minors import build_minors
+from plans import PLANS
 from read_maps import high, low, read_map, to_credits
 
 HERE = Path(__file__).parent
@@ -19,11 +21,12 @@ ABBREVIATIONS = {
     "Bachelor of Science": "B.S.", "Bachelor of Arts": "B.A.", "Bachelor of Fine Arts": "B.F.A.",
     "Bachelor of Music": "B.M.", "Bachelor of Business Administration": "B.B.A.",
 }
+MAP_YEAR = "2026-2027"
 COLLEGES = [  # words in the top lines of a map or its department: college
     ("ARCHITECTURE", "Architecture and Design"), ("MCGOVERN", "Arts"), ("BAUER", "Business"),
     ("COLLEGE OF EDUCATION", "Education"), ("COLLEGE OF ENGINEERING", "Engineering"),
     ("HOSPITALITY", "Hospitality"), ("LIBERAL ARTS", "Liberal Arts and Social Sciences"),
-    ("NATURAL SCIENCES", "Natural Sciences and Mathematics"), ("NURSING", "Nursing"),
+    ("NATURAL SCIENCES", "Natural Sciences and Mathematics"), ("NURSING", "Nursing"), ("HOBBY", "Public Affairs"),
     ("UNDERGRADUATE STUDENT SUCCESS", "Integrated Studies"), ("ECONOMICS", "Liberal Arts and Social Sciences"),
 ]
 CORE_AREAS = [  # words in a core row: area code used by the catalog, name
@@ -86,6 +89,7 @@ def tidy(text):
 
 
 SLOT_RULES = [  # the label and the title of a slot often say the same thing twice
+    (r"^(BA|BS|Dept\.) Requirement\s+|^Elective (?=\d000)|^NSM (?=NSM|Approved)", ""),
     (r"\bXXXX\s*|\s*See advisor$|^(BA REQ|BS REQ|Integration|AEY)\s+", ""),
     (r"^(\d) (?=Minor \1)|^MINOR ", ""), (r"(?i)^(class block) (?=\1)", ""), (r"^Fundamentals? Arts Fundamentals? Arts? [Ee]lective", "Fundamental Arts Elective"),
     (r"^Appr\. Elective CIS Technical Electives.*", "CIS Technical Elective"), (r"^Minor (?=Technology)", "Minor in "),
@@ -174,7 +178,12 @@ def split_electives(item):
 
 
 def build_degree(number, source, courses, subjects, problems):
-    page = read_map(HERE / f"raw/maps/{number}.pdf")
+    """One degree, from its map PDF or from a plan typed in plans.py"""
+    typed = "semesters" in source
+    page = {
+        "credits": source["credits"], "summers": [],
+        "semesters": [{"printed": printed, "rows": [from_text(r) for r in rows]} for printed, rows in source["semesters"]],
+    } if typed else read_map(HERE / f"raw/maps/{number}.pdf")
     summers = SUMMERS.get(number) or [(s["after"], s["rows"]) for s in page["summers"]]
     terms, smallest, largest = [], 0, 0
 
@@ -188,22 +197,27 @@ def build_degree(number, source, courses, subjects, problems):
         terms.append({"season": season, "year": year, "items": [i for r in rows for i in split_electives(build_item(r, courses, subjects))]})
 
     for i, semester in enumerate(page["semesters"], 1):
-        year = (i + 1) // 2
-        add("Fall" if i % 2 else "Spring", year, corrected_rows(number, i, semester["rows"]), semester["printed"])
+        seasons = source.get("seasons", ["Fall", "Spring"])
+        year = (i - 1) // len(seasons) + 1
+        add(seasons[(i - 1) % len(seasons)], year, corrected_rows(number, i, semester["rows"]), semester["printed"])
         for after, rows in summers:
             if after == i:
                 add("Summer", year, [from_text(r) for r in rows])
     if not smallest <= page["credits"] <= largest:
         problems.append(f"{number} total: rows add to {smallest}-{largest}, UH printed {page['credits']}")
 
-    degree, major, track = degree_name(number, page["title"])
-    heading = " ".join(page["title"] + [source["college"]]).upper()
+    if typed:
+        degree, major, track, college, department = (source[k] for k in ("degree", "major", "track", "college", "department"))
+    else:
+        degree, major, track = degree_name(number, page["title"])
+        heading = " ".join(page["title"] + [source["college"]]).upper()
+        college, department = next(name for words, name in COLLEGES if words in heading), source["college"]
     slug = re.sub(r"[^a-z0-9]+", "-", f"{major} {track} {degree.replace('.', '')}".lower()).strip("-")
     return {
         "id": slug, "degree": degree, "major": major, "track": track,
-        "college": next(name for words, name in COLLEGES if words in heading),
-        "department": source["college"], "credits": page["credits"], "source": source["url"], "terms": terms,
-    }
+        "college": college, "department": department, "credits": page["credits"],
+        "source": source["url"], "year": source.get("year", MAP_YEAR), "terms": terms,
+    } | {k: source[k] for k in ("entry", "note") if k in source}
 
 
 def check_order(degrees, courses):
@@ -248,14 +262,14 @@ def search_texts(degrees, courses, texts):
         for t in d["terms"]:
             rows = [" or ".join(" + ".join(f"{c} {courses[c]['title']}" for c in o) for o in i["options"]) if "options" in i else i["title"] for i in t["items"]]
             lines.append(f"Year {t['year']} {t['season']}: " + "; ".join(rows))
-        passages.append({"id": "map-" + d["id"], "code": None, "title": name, "section": f"{name}: four-year map", "year": "2026-2027", "url": d["source"], "content": "\n".join(lines)})
+        passages.append({"id": "map-" + d["id"], "code": None, "title": name, "section": f"{name}: four-year map", "year": d["year"], "url": d["source"], "content": "\n".join(lines)})
     return passages
 
 
 def main():
     courses, texts = load_courses()
     subjects = {c.split()[0] for c in courses} | {"DSGN", "GSL", "PPE", "ART"}
-    problems, sources = [], json.loads((HERE / "maps.json").read_text())
+    problems, sources = [], json.loads((HERE / "maps.json").read_text()) + PLANS
     degrees = [build_degree(f"{i:03d}", s, courses, subjects, problems) for i, s in enumerate(sources, 1)]
     checked, broken = check_order(degrees, courses)
     degrees.sort(key=lambda d: (d["major"], d["degree"], d["track"]))
@@ -266,10 +280,15 @@ def main():
     write("degrees.json", degrees)
     write("courses.json", {c: {k: v for k, v in courses[c].items() if v not in ("", [])} for c in sorted(courses)})
     (HERE / "raw/passages.json").write_text(json.dumps(search_texts(degrees, courses, texts), ensure_ascii=False, indent=1))
+    minors = build_minors(problems)
+    write("minors.json", minors)
     write("search.json", [[c, courses[c]["title"]] for c in sorted(courses)])
 
     listed = {c for d in degrees for t in d["terms"] for i in t["items"] for o in i.get("options", []) for c in o}
     unexplained = [p for p in problems if p[:3] not in UH_ARITHMETIC]
+    print(f"{len(minors)} minors and tracks, {sum('rules' in m for m in minors)} with their courses")
+    named = {c for m in minors for r in m.get("rules", []) for c in r["from"] if re.fullmatch(r"\w+ \d{4}", c)}
+    print("Named by a minor but not in the course data:", ", ".join(sorted(named - set(courses))))
     print(f"{len(degrees)} maps, {len(courses)} courses, {len(listed)} of them named on a map")
     print(f"{len({p[:3] for p in problems})} maps where UH's rows do not add up to UH's printed total:", *problems, sep="\n  ")
     print("Unexplained:", unexplained or "none")

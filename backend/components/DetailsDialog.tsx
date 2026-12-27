@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { DegreeMap } from '@/lib/degreeMap';
 import { rateOf, struggled, type GradesByCourse, type Professor } from '@/lib/grades';
-import type { CourseName } from '@/lib/majors';
+import { findCourses, type CourseName } from '@/lib/majors';
 import { courseUrl, lowerFirst, plural, rowLabel } from '@/lib/names';
 import type { Courses } from '@/lib/types';
+import { Combobox } from './Combobox';
 import type { RowState } from './CourseBoard';
 import { GradeSummary, runsText } from './GradeSummary';
 import { Professors } from './Professors';
@@ -13,6 +14,9 @@ import { loadJson } from './useJson';
 
 type Props = {
   id: string | null;
+  /** Every course, to fill an open row with */
+  names: CourseName[] | null;
+  onNames: () => void;
   map: DegreeMap;
   courses: Courses;
   core: Record<string, CourseName[]>;
@@ -33,7 +37,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function DetailsDialog({ id, map, courses, core, grades, term, why, targets, onMove, state, choice, used, credits, onChoice, onUse, onToggle, onClose }: Props) {
+export function DetailsDialog({ id, names, onNames, map, courses, core, grades, term, why, targets, onMove, state, choice, used, credits, onChoice, onUse, onToggle, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (id) dialog.current?.showModal();
@@ -106,7 +110,7 @@ export function DetailsDialog({ id, map, courses, core, grades, term, why, targe
                 || (!courses[code] ? 'See its own page below.' : courses[code].year === 'map' ? 'Not in the catalog data I have. Check it in the UH catalog.' : 'None listed.')}</p>
               {runsText(grades[code]) && <><h4>When it runs</h4><p>{runsText(grades[code])}</p></>}
               <p className="sheet-links">
-                <Link href={courseUrl(code)}>Everything about {code}</Link>
+                {(code in courses || approved.some(([other]) => other === code)) && <Link href={courseUrl(code)}>Everything about {code}</Link>}
                 <a href={`https://cougargrades.io/c/${encodeURIComponent(code)}`}>Every section on CougarGrades</a>
               </p>
             </section>
@@ -136,7 +140,16 @@ export function DetailsDialog({ id, map, courses, core, grades, term, why, targe
             </fieldset>
           )}
           {options.length === 0 && approved.length === 0 && (
-            <p>UH leaves this one open. Your department or advisor has the list of courses that count.</p>
+            <section>
+              <h4>{used ? `${used} is planned here` : 'Plan a course here'}</h4>
+              <Combobox<CourseName> className="course-search" label="Find a course for this row" hideLabel placeholder={used ? 'Swap it for another' : 'Course code or name'}
+                find={text => findCourses(names ?? [], text)} keyOf={([code]) => code} onFocus={onNames}
+                empty={names ? 'No UH course matches that.' : 'Loading courses'} onPick={([code]) => onUse(node.id, code)}>
+                {([code, title]) => <><b>{code}</b> {title}</>}
+              </Combobox>
+              {used && <button type="button" className="button-quiet" onClick={() => onUse(node.id, null)}>Take it out</button>}
+              <p className="fine">UH leaves this row open. Your department or advisor has the list of courses that count.</p>
+            </section>
           )}
         </div>
       )}

@@ -45,14 +45,18 @@ export function planRest(map: DegreeMap, done: ReadonlySet<string>, options: Opt
 
   // Which row goes first decides how well the semesters fill up, so try several orders and keep the shortest plan
   let best: { plan: PlannedTerm[]; order: Order; slack: number } | null = null;
-  search: for (const slack of [0, 15, 30]) {
-    for (const chainWeight of [0, 1, .5, 2, 4, 50]) {
-      for (const sizeWeight of [0, 1, -1, 3]) {
-        const rank = (node: Node) => node.term - chainWeight * map.chain.get(node.id)! - sizeWeight * node.credits;
-        const order: Order = (a, b) => rank(a) - rank(b) || a.term - b.term;
-        const plan = pack(map, done, left, options, options.limit, order, slack);
-        if (!best || endOf(plan) < endOf(best.plan)) best = { plan, order, slack };
-        if (best.plan.length <= fewest) break search;
+  // a course that runs once a year costs a whole year when its semester is full, so also try those first
+  const yearly = left.some(node => node.only) ? [0, 6] : [0];
+  search: for (const onlyWeight of yearly) {
+    for (const slack of [0, 15, 30]) {
+      for (const chainWeight of [0, 1, .5, 2, 4, 50]) {
+        for (const sizeWeight of [0, 1, -1, 3]) {
+          const rank = (node: Node) => node.term - chainWeight * map.chain.get(node.id)! - sizeWeight * node.credits - (node.only ? onlyWeight : 0);
+          const order: Order = (a, b) => rank(a) - rank(b) || a.term - b.term;
+          const plan = pack(map, done, left, options, options.limit, order, slack);
+          if (!best || endOf(plan) < endOf(best.plan)) best = { plan, order, slack };
+          if (best.plan.length <= fewest) break search;
+        }
       }
     }
   }

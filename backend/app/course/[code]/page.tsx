@@ -51,7 +51,7 @@ export default async function CoursePage({ params }: PageProps<'/course/[code]'>
             <dt>Prerequisites</dt><dd>{course.prerequisites ?? (course.year === 'map' ? 'I have no catalog text for this course yet.' : 'None listed.')}</dd>
             {course.corequisites && <><dt>Corequisites</dt><dd>{course.corequisites}</dd></>}
             {runsText(grades[code]) && <><dt>When it runs</dt><dd>{runsText(grades[code])}</dd></>}
-            <dt>Source</dt><dd>{course.year === 'map' ? 'Named on a 2026-2027 degree map' : `${course.year} undergraduate catalog`}</dd>
+            <dt>Source</dt><dd>{course.year === 'map' ? 'Named on a degree map or a minor, not in the catalog data' : `${course.year} undergraduate catalog`}</dd>
           </dl>
           <a href={`https://cougargrades.io/c/${encodeURIComponent(code)}`}>Every section on CougarGrades</a>
         </div>

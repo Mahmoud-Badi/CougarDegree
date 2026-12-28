@@ -7,7 +7,7 @@ export const codeFromUrl = (slug: string) => slug.toUpperCase().replace('-', ' '
 export const termName = ({ season, year }: When) => `${season} ${year}`;
 export const fullName = (d: Pick<Degree, 'major' | 'degree' | 'track'>) => `${d.major}, ${d.degree}${d.track ? ` (${d.track})` : ''}`;
 export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : word.endsWith('ss') ? 'es' : 's'}`;
 
 /** What a card says on top: the picked courses, or the choice a row offers */
 export function rowLabel(node: Node, choice?: number): string {

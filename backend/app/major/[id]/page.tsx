@@ -45,7 +45,7 @@ export default async function MajorPage({ params }: PageProps<'/major/[id]'>) {
         <h2>Check these yourself</h2>
         <ul>
           <li><b>Your catalog year.</b> This comes from {degree.year}. If you started in another year, you probably follow the map of that year, which UH keeps on its <a href={UH_MAPS}>maps page</a>.</li>
-          <li><b>When a class runs.</b> The plan avoids semesters a course has not run in for five years. It does not know next semester&apos;s class schedule.</li>
+          <li><b>When a class runs.</b> The plan avoids semesters a course has not run in for five years. For the semesters UH has posted, My week uses the real class list, saved on the day it says there.</li>
           <li><b>How hard it is for you.</b> Difficulty and heavy semesters come from past grades. They say nothing about hours of work or your own strengths.</li>
           <li><b>Rules outside the map.</b> Minimum grades, residency, your college&apos;s advanced hours and admission to the college are not checked here.</li>
           <li><b>Recent changes.</b> Prerequisites come from the 2024-2025 catalog, except COSC and MATH, which are 2026-2027.</li>

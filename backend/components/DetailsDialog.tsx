@@ -9,10 +9,22 @@ import { courseUrl, lowerFirst, plural, rowLabel } from '@/lib/names';
 import { habitOf, type Ready, type Slot } from '@/lib/slots';
 import type { Courses } from '@/lib/types';
 import type { RowState } from './CourseBoard';
+import { pickedIn } from '@/lib/classes';
 import { FillRow } from './FillRow';
 import { GradeSummary, runsText } from './GradeSummary';
 import { Professors } from './Professors';
+import { Sections } from './Sections';
 import { loadJson } from './useJson';
+import { useSubjects } from './useSubjects';
+
+type Week = {
+  term: string;
+  offered: Record<string, [classes: number, open: number]>;
+  /** Every course planned in that semester, to find overlaps */
+  codes: string[];
+  saved: Record<string, string[]>;
+  onSave: (saved: Record<string, string[]>) => void;
+};
 
 type Props = {
   id: string | null;
@@ -40,6 +52,9 @@ type Props = {
   /** The professor picked for each course */
   profs: Record<string, string>;
   onProfessor: (code: string, name: string | null) => void;
+  /** The semester this row is in, when UH has a class list for it */
+  week?: Week;
+  onWeek: () => void;
   /** Credits passed so far */
   credits: number;
   onChoice: (id: string, choice: number) => void;
@@ -48,7 +63,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function DetailsDialog({ id, names, onNames, map, courses, grades, term, why, targets, onMove, state, choice, used, slot, ready, minor, onMinor, profs, onProfessor, credits, onChoice, onUse, onToggle, onClose }: Props) {
+export function DetailsDialog({ id, names, onNames, map, courses, grades, term, why, targets, onMove, state, choice, used, slot, ready, minor, onMinor, profs, onProfessor, week, onWeek, credits, onChoice, onUse, onToggle, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (id) dialog.current?.showModal();
@@ -108,7 +123,7 @@ export function DetailsDialog({ id, names, onNames, map, courses, grades, term, 
           )}
 
           {options.length === 0 && (
-            <FillRow key={node.id} title={node.title} slot={slot} courses={courses} grades={grades} names={names} onNames={onNames} used={used} passed={state === 'passed'} term={term}
+            <FillRow key={node.id} title={node.title} slot={slot} courses={courses} grades={grades} names={names} onNames={onNames} used={used} passed={state === 'passed'} term={term} offered={week?.offered}
               ready={ready} minor={minor} onMinor={onMinor} onUse={code => { onUse(node.id, code); dialog.current?.scrollTo({ top: 0 }); }} />
           )}
 
@@ -117,6 +132,7 @@ export function DetailsDialog({ id, names, onNames, map, courses, grades, term, 
               {shown.length > 1 && <h3>{code} {courses[code]?.title}</h3>}
               <h4>How past students did</h4>
               <GradeSummary grades={grades[code]} />
+              {week && <><h4>Classes in {week.term}</h4><ClassesOf code={code} week={week} onWeek={onWeek} /></>}
               <h4>Who taught it</h4>
               <ProfessorsOf code={code} course={grades[code]} term={term} picked={profs[code]} onPick={state === 'passed' ? undefined : name => onProfessor(code, name)} />
               <h4>Prerequisites</h4>
@@ -141,6 +157,23 @@ export function DetailsDialog({ id, names, onNames, map, courses, grades, term, 
         </div>
       )}
     </dialog>
+  );
+}
+
+/** The classes UH lists for a course in its semester. Picking one puts it on the week. */
+function ClassesOf({ code, week: { term, offered, codes, saved, onSave }, onWeek }: { code: string; week: Week; onWeek: () => void }) {
+  const { listed, failed } = useSubjects(codes, term);
+  if (!(code in offered)) return <p>UH lists no {code} class for {term}. Take it in another semester, or check with your advisor.</p>;
+  if (!listed) return <p>{failed ? 'The class list could not load. Try opening this again.' : 'Loading'}</p>;
+  const picks = pickedIn(saved, term, codes, listed.classes);
+  return (
+    <>
+      <Sections code={code} classes={listed.classes[code]} professors={listed.professors[code]} picked={picks[code]?.map(one => one.n)} others={picks} onPick={bundle => {
+        const { [code]: _, ...rest } = saved;
+        onSave(bundle ? { ...rest, [code]: [term, ...bundle.map(one => one.n)] } : rest);
+      }} />
+      {picks[code] && <p><button type="button" className="link" onClick={onWeek}>See it on my week</button></p>}
+    </>
   );
 }
 

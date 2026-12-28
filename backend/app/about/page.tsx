@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { courses, degrees, grades, minors } from '@/lib/data';
+import { classes, courses, degrees, grades, minors } from '@/lib/data';
 import { CATALOG, PUBLIC_DATA, REPO, UH_MAPS } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -25,6 +25,7 @@ export default function AboutPage() {
         <li><b>{count('2026-2027')} COSC and MATH courses</b> come from the 2026-2027 catalog.</li>
         <li><b>{count('map')} courses</b> are on a degree plan but not in the catalog data, so their prerequisites are missing here.</li>
         <li><b>Past grades for {Object.values(grades).filter(g => g.counts).length.toLocaleString('en-US')} courses</b> come from the records UH releases through public records requests, also collected by <a href={PUBLIC_DATA}>CougarGrades</a>. They run from Fall 2021 to Spring 2026, without summer 2025. Grades of a course or professor with fewer than 20 are not shown.</li>
+        <li><b>Classes, times and seats for {Object.keys(classes.terms).join(' and ')}</b> come from <a href="https://classbrowser.uh.edu">UH&apos;s public class search</a>, saved on {new Date(`${classes.checked}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. That is {Object.values(classes.terms).reduce((sum, term) => sum + Object.values(term.courses).flat().length, 0).toLocaleString('en-US')} classes. Study abroad and independent study are left out. Seats change all day, so every class links to UH&apos;s page with the numbers as they are now.</li>
         <li><b>Professors on your grades page</b> come from your transcript. If it doesn&apos;t name one, the same records say who taught the course that semester. When it was only one person, the name is filled in. Otherwise you pick it.</li>
       </ul>
 
@@ -39,8 +40,13 @@ export default function AboutPage() {
       <p>Core areas use the courses UH approved. For a row like &ldquo;COSC Advanced Elective&rdquo; the list goes by the subject and level in its name, so it can include a course your department doesn&apos;t accept. When a name says too little, the page tells you and you can search all courses.</p>
       <p>The notes on professors compare their grades with everyone else&apos;s in the same course. They are not reviews. For those there is a link to Rate My Professors, whose terms don&apos;t allow copying them here.</p>
 
+      <h2>How My week picks classes</h2>
+      <p>It goes through the ways to combine the classes of your planned courses, drops the ones where two meet at once or that don&apos;t fit the times you asked for, and shows the five where the professors gave the highest average grades in the same course before. A professor with no grades there counts as slightly below the course average. High grades can also mean an easier grader, so read the reviews too.</p>
+      <p>When you let it fill an open spot, it takes a course you have the prerequisites for, with seats left, where the fewest past students got a D or an F, or dropped.</p>
+      <p>UH says whether a class is in person or online, and whether an online class has its exams on campus. It doesn&apos;t say how attendance or homework works. For that, look at the reviews or a past syllabus.</p>
+
       <h2>What it doesn&apos;t check</h2>
-      <p>Minimum grades, residency, your college&apos;s advanced hours, transfer rules, admission to a college, and next semester&apos;s class schedule. If you started before Fall 2026, your requirements may come from an older catalog.</p>
+      <p>Minimum grades, residency, your college&apos;s advanced hours, transfer rules, admission to a college, which lab belongs to which lecture, and seats saved for certain majors. If you started before Fall 2026, your requirements may come from an older catalog.</p>
 
       <h2 id="privacy">Your privacy</h2>
       <p>Your courses and grades stay in your browser, and your transcript is read there too, never uploaded. Sharing puts your plan in the link itself, without your grades. Questions you ask the catalog are sent to Google Gemini and kept without your name, so the same question gets the same answer. The site counts page visits without cookies.</p>

@@ -14,6 +14,7 @@
     "start": "next start",
     "test": "vitest run",
     "icons": "tsx scripts/makeIcons.ts",
+    "classes": "python3 ../importer/schedule_fetch.py --fresh && python3 ../importer/schedule.py",
     "reports": "tsx --env-file=.env scripts/readReports.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "catalog:chunk": "node scripts/saved-pages/chunkCatalog.js",

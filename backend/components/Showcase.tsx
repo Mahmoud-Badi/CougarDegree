@@ -86,7 +86,7 @@ export function Showcase() {
               );
             })}
           </ol>
-          <Link className="text-button" href={`/major/${EXAMPLE_MAJOR}?view=plan`} prefetch={false}>Plan this major <Icon name="arrow" /></Link>
+          <Link className="text-button" href={`/major/${EXAMPLE_MAJOR}?view=week&example=1`} prefetch={false}>Build this student&apos;s week <Icon name="arrow" /></Link>
         </article>
       </div>
     </section>

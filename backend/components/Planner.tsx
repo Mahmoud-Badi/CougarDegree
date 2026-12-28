@@ -4,6 +4,7 @@ import { track } from '@vercel/analytics';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { buildDegreeMap, creditsNeeded, openRows, toggle, withAdded } from '@/lib/degreeMap';
+import type { Offered } from '@/lib/classes';
 import type { GradesByCourse } from '@/lib/grades';
 import { findCourses, type CourseName } from '@/lib/majors';
 import { coreProgress } from '@/lib/checklist';
@@ -14,7 +15,7 @@ import { codesIn, markPassed, timesAgain } from '@/lib/passed';
 import { addedIn, clearPassed, CREDIT_LIMITS, emptyState, fromQuery, startAfter, startTerms, toQuery, type PlanState } from '@/lib/planState';
 import { handoff, NO_RECORD, recordOf, withGrade, type StudentRecord } from '@/lib/record';
 import { applyMoves, cannotWait, loadIn, moveTargets, planRest, spreadOut, troubles, weightOf, type PlannedTerm, type Trouble, type When } from '@/lib/schedule';
-import { readyFor, repeats, slotFor } from '@/lib/slots';
+import { readyFor, repeats, slotFor, sortCourses } from '@/lib/slots';
 import { readTranscript, settle, type Attempt } from '@/lib/transcript';
 import type { Courses, Degree } from '@/lib/types';
 import { Checklist } from './Checklist';
@@ -24,6 +25,7 @@ import { DetailsDialog } from './DetailsDialog';
 import { Icon } from './Icon';
 import { Meter } from './Meter';
 import { MyGrades } from './MyGrades';
+import { MyWeek } from './MyWeek';
 import { Start } from './Start';
 import { SwitchMajor } from './SwitchMajor';
 import { loadJson, useJson } from './useJson';
@@ -36,8 +38,9 @@ type Props = {
   grades: GradesByCourse;
 };
 
-type View = 'map' | 'grades' | 'plan' | 'check';
-const TABS: Record<View, string> = { map: 'Degree map', grades: 'My grades', plan: 'My plan', check: 'Checklist' };
+type View = 'map' | 'grades' | 'plan' | 'week' | 'check';
+/** The first word is left out on a phone */
+const TABS: Record<View, [first: string, name: string]> = { map: ['Degree ', 'map'], grades: ['My ', 'grades'], plan: ['My ', 'plan'], week: ['My ', 'week'], check: ['', 'Checklist'] };
 
 const list = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
@@ -55,6 +58,8 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
   const [minors, loadMinors] = useJson<Minor[]>('/data/minors.json');
   const [allCourses, loadCourses] = useJson<Courses>('/data/courses.json');
   const [allGrades, loadGrades] = useJson<GradesByCourse>('/data/grades.json');
+  const [offered, loadOffered] = useJson<Offered>('/classes/offered.json');
+  const [weekTerm, setWeekTerm] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
   const storageKey = `plan:${degree.id}`;
@@ -108,7 +113,7 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
     }
     setRecord(kept);
     // someone who comes back finds their own page first
-    if (wanted === 'plan' || wanted === 'check' || wanted === 'grades') setView(wanted);
+    if (wanted === 'plan' || wanted === 'week' || wanted === 'check' || wanted === 'grades') setView(wanted);
     else if (kept.attempts.length > 0 && start.done.length > 0) setView('grades');
     if (query.has('example') || query.get('from') === 'transcript') {
       setGuide(false);
@@ -134,7 +139,14 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
     return () => clearTimeout(timer);
   }, [view, message]);
 
-  const needsAll = view === 'check' || view === 'grades' || state.minor !== null || state.added.length > 0 || Object.keys(state.used).length > 0
+  // UH's class list is only for the semesters ahead, so the map does not need it
+  const needsOffered = view === 'plan' || view === 'week' || view === 'grades' || details !== null;
+  useEffect(() => {
+    if (needsOffered) loadOffered();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsOffered]);
+
+  const needsAll = view === 'check' || view === 'week' || view === 'grades' || state.minor !== null || state.added.length > 0 || Object.keys(state.used).length > 0
     || (details !== null && !map.byId.get(details)?.item.options);
   useEffect(() => {
     if (!needsAll) return;
@@ -319,6 +331,15 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
     const waiting = found.filter(row => map.opens.get(id)!.includes(row.id)).map(row => label(row.id));
     return own ?? (waiting.length > 0 ? `Too late for ${list(waiting.length > 2 ? [waiting[0], `${waiting.length - 1} others`] : waiting)}` : undefined);
   };
+  /** The courses of a row that UH does not offer in a semester whose class list is out */
+  const absent = (id: string, term: string) => {
+    const offers = offered?.terms[term];
+    return offers ? codesIn(map.byId.get(id)!, state.used).filter(code => !(code in offers)) : [];
+  };
+  const notOffered = plan.flatMap(term => term.ids.flatMap(id => absent(id, termName(term)).map(code => ({ id, code, term: termName(term) }))));
+  const trouble = new Map([...notOffered.map(({ id, term }) => [id, `Not offered in ${term}`] as const), ...wrong.map(({ id, why }) => [id, why] as const)]);
+  const listedTerms = plan.map(termName).filter(name => offered && name in offered.terms);
+  const week = weekTerm && listedTerms.includes(weekTerm) ? weekTerm : listedTerms[0];
   const columns: Column[] = view === 'map'
     ? degree.terms.map((term, t) => {
       const nodes = map.nodes.filter(node => node.term === t);
@@ -342,6 +363,31 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
   const fits = row && allCourses && allGrades && (minors || !state.minor) ? slotFor(row, courses, minor, degree.major) : undefined;
   const taken = new Set(row && repeats(row) ? [] : [...codesOf(map.nodes.map(node => node.id)), ...state.extra]);
   const slot = fits && { ...fits, codes: fits.codes.filter(code => !taken.has(code)) };
+  /** Puts a class in the open rows of a semester: one the student can take, with seats, where the fewest struggled */
+  function fillOpen(ids: string[], term: string) {
+    const offers = offered!.terms[term];
+    const at = plan.findIndex(one => termName(one) === term);
+    const codesAt = (rows: string[]) => rows.flatMap(id => codesIn(map.byId.get(id)!, state.used));
+    const have = new Set([...codesAt(passedRows), ...state.extra, ...plan.slice(0, at).flatMap(one => codesAt(one.ids))]);
+    const beside = new Set(codesAt(plan[at].ids));
+    const taken = new Set([...codesAt(map.nodes.map(node => node.id)), ...state.extra]);
+    const used = { ...state.used };
+    const left: string[] = [];
+    const subjects = new Set(map.nodes.flatMap(node => node.codes.map(code => code.split(' ')[0])));
+    const forOthers = (code: string) => /non-science/i.test(courses[code].title) && subjects.has(code.split(' ')[0]);
+    for (const id of ids) {
+      const node = map.byId.get(id)!;
+      const slot = slotFor(node, courses, minor, degree.major);
+      const ready = (code: string) => readyFor(code, courses, have, beside);
+      const best = slot && sortCourses(slot.codes, 'easiest', courses, grades, ready, { wide: slot.wide, term, offered: offers }).find(code =>
+        !taken.has(code) && !forOthers(code) && grades[code]?.counts && ready(code).state === 'ready' && codesIn(node, { [id]: code }).every(one => offers[one]?.[1] > 0));
+      if (!best) { left.push(node.title); continue; }
+      used[id] = best;
+      taken.add(best);
+    }
+    update({ used });
+    setMessage(left.length > 0 ? `Choose ${list(left)} yourself: I can't tell which classes count, or none has seats.` : '');
+  }
   const cores = passedRows.filter(id => !state.used[id]).flatMap(id => map.byId.get(id)!.item.core ?? []);
 
   return (
@@ -352,25 +398,25 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
             {(Object.keys(TABS) as View[]).map(name => (
               <button key={name} type="button" role="tab" aria-selected={view === name} onClick={() => show(name)}>
                 {view === name && <motion.span layoutId="tab" className="tab-mark" transition={{ type: 'spring', stiffness: 400, damping: 36 }} />}
-                <span>{TABS[name]}</span>
+                <span><span className="tab-first">{TABS[name][0]}</span><span className="tab-name">{TABS[name][1]}</span></span>
               </button>
             ))}
           </div>
-          <Combobox<CourseName> className="add-course" label="Add courses you passed" hideLabel
+          {view !== 'week' && <Combobox<CourseName> className="add-course" label="Add courses you passed" hideLabel
             placeholder="Add a course, or paste your transcript"
             find={text => findCourses(names ?? [], text)} keyOf={([code]) => code} onFocus={loadNames}
             empty={names ? 'No UH course matches that.' : 'Loading courses'}
             onPick={([code]) => addCourses([code])}
             onText={text => addText(text)}>
             {([code, title]) => <><b>{code}</b> {title}</>}
-          </Combobox>
+          </Combobox>}
           {view !== 'grades' && <div className="planner-actions">
-            <button type="button" className="button-quiet" onClick={share}>Share</button>
+            {view !== 'week' && <button type="button" className="button-quiet" onClick={share}>Share</button>}
             <button type="button" className="button-quiet" onClick={() => print()}>Print</button>
-            {(done.size > 0 || state.extra.length > 0) && (
+            {view !== 'week' && (done.size > 0 || state.extra.length > 0) && (
               <button type="button" className="button-quiet" onClick={() => {
                 if (!confirm('This clears every course you marked and planned on this map. Continue?')) return;
-                update({ done: [], used: {}, choices: {}, extra: [], minor: null, added: [], moves: {}, spread: false, profs: {} });
+                update({ done: [], used: {}, choices: {}, extra: [], minor: null, added: [], moves: {}, spread: false, profs: {}, classes: {} });
                 setMessage('');
                 setGuide(view === 'map');
               }}>Clear</button>
@@ -400,6 +446,10 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
               <h2>{total === passedCredits ? 'Every credit is done' : `${total - passedCredits} credits to go`}</h2>
               <p className="planner-tip">{last ? `Your plan has you graduating after ${termName(last)}. This is what stands in between.` : 'Check the last steps below.'}</p>
             </motion.div>
+          ) : view === 'week' ? (
+            <motion.p key="week" className="planner-tip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
+              The real classes for the courses in your plan, with who teaches them and how their past students did.
+            </motion.p>
           ) : guide ? (
             <Start key="start" terms={degree.terms.map(term => `Year ${term.year} ${term.season}`)} onNew={() => show('plan')} onClose={() => setGuide(false)}
               onTranscript={addTranscript}
@@ -420,6 +470,11 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
                 <b>{plural(wrong.length, 'course')} {wrong.length === 1 ? 'does' : 'do'}n&apos;t fit there.</b> {wrong.slice(0, 3).map(({ id, why }) => `${label(id)}: ${lowerFirst(why)}.`).join(' ')}
               </p>
             )}
+            {notOffered.length > 0 && (
+              <p role="status" className="plan-note">
+                <b>{list(notOffered.slice(0, 4).map(({ code }) => code))}{notOffered.length > 4 ? ` and ${notOffered.length - 4} more` : ''} {notOffered.length > 1 ? 'are' : 'is'}n&apos;t on UH&apos;s class list for {notOffered.every(({ term }) => term === notOffered[0].term) ? notOffered[0].term : 'that semester'}.</b> Tap {notOffered.length > 1 ? 'one' : 'it'} to move it or pick another.
+              </p>
+            )}
             {heavyTerms.length > 0 ? (
               <p className="plan-note">
                 <b>{heavyTerms.length === 1 ? `${termName(heavyTerms[0])} is a heavy semester.` : `${heavyTerms.length} heavy semesters: ${list(heavyTerms.map(termName))}.`}</b>{' '}
@@ -432,6 +487,7 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
                   {state.spread ? "Back to UH's order" : 'Spread out the hard courses'}
                 </button>
               )}
+              {listedTerms.length > 0 && <button type="button" className="button" onClick={() => show('week')}>Pick classes for {listedTerms[0]}</button>}
               {moved && <button type="button" className="button-quiet" onClick={() => update({ moves: {} })}>Undo my moves</button>}
             </div>
             <p className="plan-note">Tap a course to see grades and professors, or to move it<span className="for-mouse">. You can drag it too</span>.</p>
@@ -439,7 +495,7 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
         )}
 
         {(view === 'map' || view === 'plan') && <CourseBoard map={map} columns={columns} states={states} used={state.used} profs={state.profs} choices={state.choices} urgent={urgent}
-          trouble={new Map(wrong.map(({ id, why }) => [id, why]))} label={view === 'map' ? `${degree.major} degree map` : 'My semester plan'}
+          trouble={trouble} label={view === 'map' ? `${degree.major} degree map` : 'My semester plan'}
           onCard={view === 'map' ? togglePassed : setDetails} onDetails={setDetails}
           onColumn={view === 'map' ? toggleAll : undefined} onMove={view === 'plan' ? move : undefined} />}
 
@@ -458,6 +514,22 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
           onOpen={setDetails} onPlan={() => show('plan')} onChecklist={() => show('check')} onText={addTranscript} onGrade={changeGrade}
           onRecord={change => keepRecord({ ...record, ...change })} onForget={() => keepRecord(NO_RECORD)} />
       )}
+
+      {view === 'week' && today && (week ? (
+        <MyWeek key={week} term={week} terms={listedTerms} onTerm={setWeekTerm} courses={courses} grades={grades} profs={state.profs}
+          rows={plan.find(term => termName(term) === week)!.ids.map(id => ({ id, title: map.byId.get(id)!.title, codes: codesIn(map.byId.get(id)!, state.used), others: !map.byId.get(id)!.item.options || map.byId.get(id)!.item.options!.length > 1 }))}
+          saved={state.classes} onSave={classes => update({ classes })} onDetails={setDetails} onFill={allCourses && allGrades && (minors || !state.minor) ? ids => fillOpen(ids, week) : undefined} finish={last && termName(last)} />
+      ) : (
+        <section className="week-none">
+          {!offered ? <p>Loading classes</p> : plan.length === 0 ? <p>You have passed everything on this map, so there is no week to plan.</p> : (
+            <>
+              <h2>No class list for {termName(plan[0])} yet</h2>
+              <p>UH has posted classes for {list(Object.keys(offered.terms))}. Your plan starts later, so there is nothing to pick from yet.</p>
+              <button type="button" className="button" onClick={() => show('plan')}>Change when my plan starts</button>
+            </>
+          )}
+        </section>
+      ))}
 
       {view === 'check' && (
         <Checklist degree={degree} map={map} done={done} state={state} plan={plan} courses={courses} grades={grades} minors={minors}
@@ -499,12 +571,17 @@ export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Prop
           const { [code]: _, ...rest } = state.profs;
           update({ profs: name ? { ...rest, [code]: name } : rest });
         }}
+        week={row && place >= 0 && offered && termName(plan[place]) in offered.terms ? {
+          term: termName(plan[place]), offered: offered.terms[termName(plan[place])], codes: plan[place].ids.flatMap(id => codesIn(map.byId.get(id)!, state.used)),
+          saved: state.classes, onSave: classes => update({ classes })
+        } : undefined}
+        onWeek={() => { setWeekTerm(termName(plan[place])); setDetails(null); show('week'); }}
         why={details ? problemAt(wrong, details) : undefined}
         term={plan.filter(term => details && term.ids.includes(details)).map(termName)[0]}
-        targets={view === 'plan' && details && !done.has(details) ? moveTargets(base, state.start).map(term => {
+        targets={(view === 'plan' || view === 'week') && details && !done.has(details) ? moveTargets(base, state.start).map(term => {
           const name = termName(term);
           const after = applyMoves(map, base, { ...state.moves, [details]: name }, state.start);
-          return { name, why: problemAt(troubles(map, done, after), details) };
+          return { name, why: problemAt(troubles(map, done, after), details) ?? (absent(details, name).length > 0 ? 'Not offered' : undefined) };
         }) : undefined}
         onMove={to => move(details!, to)}
         state={details ? states[details] : undefined}

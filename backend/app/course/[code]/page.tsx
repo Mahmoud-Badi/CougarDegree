@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { CourseMap } from '@/components/CourseMap';
 import { GradeSummary, runsText } from '@/components/GradeSummary';
 import { Professors } from '@/components/Professors';
+import { ClassesOffered } from '@/components/Sections';
 import { CourseSearch } from '@/components/CourseSearch';
 import { CORE_AREAS, coursesNeeding, coursesOnMaps, majorsWith } from '@/lib/courseInfo';
-import { courses, grades, professors } from '@/lib/data';
+import { classes, courses, grades, professors } from '@/lib/data';
 import { codeFromUrl, courseUrl, fullName, plural } from '@/lib/names';
 
 // Courses on a degree map are built ahead of time, the others when someone first opens them
@@ -31,6 +32,7 @@ export default async function CoursePage({ params }: PageProps<'/course/[code]'>
     .map(x => entry(x.replace('~', ''), x.endsWith('~') ? 'same semester is fine' : undefined))).filter(group => group.length > 0);
   const opens = coursesNeeding(code).map(other => entry(other));
   const majors = majorsWith(code);
+  const offered = Object.entries(classes.terms).flatMap(([term, list]) => list.courses[code] ? [{ term, list: list.courses[code] }] : []);
 
   return (
     <>
@@ -40,6 +42,11 @@ export default async function CoursePage({ params }: PageProps<'/course/[code]'>
         <p>{plural(course.credits, 'credit')}{course.core && `. Core: ${course.core.map(area => CORE_AREAS[area]).join(', ')}`}</p>
       </section>
       <CourseMap course={entry(code)} needs={needs} opens={opens} />
+      <section className="course-classes">
+        <h2>Classes coming up</h2>
+        {offered.length === 0 && <p>Not on UH&apos;s class list for {Object.keys(classes.terms).join(' or ')}.</p>}
+        <div>{offered.map(({ term, list }) => <ClassesOffered key={term} code={code} term={term} checked={classes.checked} classes={list} professors={professors[code]} />)}</div>
+      </section>
       <section className="course-past">
         <div><h2>How past students did</h2><GradeSummary grades={grades[code]} /></div>
         <div><h2>Who taught it</h2><Professors list={professors[code] ?? []} course={grades[code]} /></div>

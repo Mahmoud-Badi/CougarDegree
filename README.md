@@ -8,6 +8,7 @@ A degree planner for University of Houston students, covering 160 degree plans a
 - **Map.** See a degree as a map of prerequisites. Mark what you have passed and see what you can take next.
 - **Plan.** Lay out the semesters you have left, with your own start term, credit limit and summer choice. Move any course to another semester and see what that breaks. Share it as a link or print it.
 - **Pick a class.** Tap a row like "COSC Advanced Elective" and get only the courses that fit it, with how hard each one was. The ones you can take by that semester come first.
+- **My week.** See the real classes UH offers for your planned courses: professor, past grades, time, room, format and seats. One tap builds a week without overlaps, with the professors whose past students got the best grades, around the hours and days off you want. Copy the class numbers and sign up in myUH.
 - **Workload.** Every semester is rated light, normal or heavy from past grades. One tap spreads the hard courses out without moving graduation.
 - **Checklist.** See what is left before graduation: next semester, credits, each core area, the steps UH leaves to you, and the rules that cost students time or money.
 - **Minors.** Find the minors your courses already cover the most, and put the rest in your plan where they cost the fewest extra credits.
@@ -34,6 +35,7 @@ This started as a hackathon project in 2025. It is not an official UH site, so c
 | 4,045 courses | [cougargrades/publicdata](https://github.com/cougargrades/publicdata), a public copy of the undergraduate catalog | 2024-2025 |
 | 118 COSC and MATH courses | Catalog pages saved by hand | 2026-2027 |
 | 38 courses | Named on a map but missing from both catalogs, so they have no prerequisites here | |
+| 5,003 classes (4,122 in Spring 2027, 881 in Summer 2027) | [UH's public class search](https://classbrowser.uh.edu) | Saved December 28, 2026, without study abroad and independent study |
 | Grades for 2,454 courses | [UH grade records](https://github.com/cougargrades/publicdata/tree/master/documents/edu.uh.grade_distribution) released through public records requests, collected by CougarGrades | Fall 2021 to Spring 2026, without summer 2025 |
 
 The importer in [`importer/`](importer) turns the PDFs into data and checks its own work:
@@ -52,6 +54,17 @@ There is no AI in the planner. The same courses always give the same plan.
 2. If UH's own semester order still fits, the plan keeps it.
 3. If not, it packs your remaining courses in many different orders, putting long prerequisite chains and once-a-year courses first, keeps the plan with the fewest semesters, then evens out the credits.
 4. It keeps courses out of semesters they have not run in.
+
+### My week
+
+UH's class search lists one row per class. [`schedule.py`](importer/schedule.py) turns that into times the planner can compare, and matches "Long,Kevin B" with the name in the grade records. The builder then:
+
+1. Pairs every lecture with a lab of the same session, and with the same professor's lab when there is one. UH's list doesn't say which ones belong together, so the page tells students to check.
+2. Drops classes that are full or outside the student's hours.
+3. Searches the combinations, best professors first, and skips a branch as soon as two classes overlap or it can't beat the five weeks it has. A week's score is the average grade each professor gave in that course, times its credits.
+4. When not everything fits, it leaves out as few courses as possible and says which.
+
+Seats are a snapshot. Each class links to UH's page for the number right now.
 
 ### Workload
 
@@ -142,6 +155,7 @@ Open http://localhost:3001. The maps and the planner need no keys. Ask the catal
 ```bash
 npm test              # unit tests, no keys needed
 npm run eval -- name  # the 25 questions, uses Gemini quota
+npm run classes       # reads UH's class list again, for new seats (about 25 minutes)
 npm run reports       # mistakes students reported on the site
 npm run icons         # draws the app icons from the logo in lib/mark.ts
 ```
@@ -180,7 +194,9 @@ backend/
 ## Known limits
 
 - Outside COSC and MATH, prerequisites are from 2024-2025. Some will have changed.
-- It does not check minimum grades, residency, a college's advanced hours, transfer rules, admission to a college, or next semester's class schedule and professors.
+- It does not check minimum grades, residency, a college's advanced hours, transfer rules, admission to a college, or seats saved for certain majors.
+- Class times and seats are from the day they were saved. A new semester has to be added in `importer/schedule_fetch.py` and `importer/schedule.py` when UH posts it.
+- UH's class list doesn't say how attendance, homework or in-person exams work.
 - Most maps are for students starting in 2026-2027. Earlier students may follow an older catalog.
 - Professor reviews are links to Rate My Professors, because its terms do not allow copying them.
 - Music Therapy (B.M.T.) is missing, and Finance has no separate plans for its tracks, because UH's open pages do not list their courses.

@@ -41,7 +41,7 @@ export function Hero({ majors, tour }: Props) {
           {m => <><b>{m.major}</b> {m.degree}{m.track && <small>{m.track}</small>}</>}
         </Combobox>
         <div>
-          <p>See what you can take next, how hard it was for past students and who taught it. Then plan the semesters you have left. Free, no account.</p>
+          <p>See what you can take next, how hard it was for past students and who taught it. Then build next semester&apos;s schedule from UH&apos;s real classes. Free, no account.</p>
           <Link className="button-light" href="/my-grades"><Icon name="upload" /> Start with my transcript</Link>
         </div>
       </div>

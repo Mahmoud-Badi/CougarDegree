@@ -162,13 +162,14 @@ const CROWD = 300;
 
 /**
  * Courses a student can take come first, then the ones with prerequisites to read, then the ones that need another course.
- * Inside each group, courses without grades, out of season or no longer running go last.
+ * Inside each group, courses without grades go last, and so do the ones UH does not offer that semester. Before
+ * its class list is out, that means out of season or no longer running.
  */
-export function sortCourses(codes: string[], sort: Sort, courses: Courses, grades: GradesByCourse, ready: (code: string) => Ready, { wide = false, term }: { wide?: boolean; term?: string } = {}): string[] {
+export function sortCourses(codes: string[], sort: Sort, courses: Courses, grades: GradesByCourse, ready: (code: string) => Ready, { wide = false, term, offered }: { wide?: boolean; term?: string; offered?: Record<string, unknown> } = {}): string[] {
   if (sort === 'number') return codes.toSorted((a, b) => a.localeCompare(b));
   const rows = codes.map(code => {
     const { counts, gpa = 0 } = grades[code] ?? {};
-    const late = !counts || BY_ARRANGEMENT.test(courses[code].title) || notLately(grades[code]) || offSeason(grades[code], term) || (wide && sum(counts) < CROWD);
+    const late = !counts || BY_ARRANGEMENT.test(courses[code].title) || (offered ? !(code in offered) : notLately(grades[code]) || offSeason(grades[code], term)) || (wide && sum(counts) < CROWD);
     return { code, group: { ready: 0, unknown: 2, needs: 4 }[ready(code).state] + Number(late), share: counts ? struggled(counts) : 2, gpa };
   });
   return rows.sort((a, b) => a.group - b.group || (sort === 'easiest' ? a.share - b.share : 0) || b.gpa - a.gpa || a.code.localeCompare(b.code)).map(row => row.code);

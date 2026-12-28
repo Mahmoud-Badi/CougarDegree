@@ -18,6 +18,7 @@ type Props = {
   used?: string;
   passed: boolean;
   term?: string;
+  offered?: Record<string, [classes: number, open: number]>;
   ready: (code: string) => Ready;
   /** The minor this row is for. UH's own page has the courses when the slot has none. */
   minor?: Minor;
@@ -26,7 +27,7 @@ type Props = {
 };
 
 /** Puts a course in a row UH leaves open: the ones that fit, or a search when its name does not say which */
-export function FillRow({ title, slot, courses, grades, names, onNames, used, passed, term, ready, minor, onMinor, onUse }: Props) {
+export function FillRow({ title, slot, courses, grades, names, onNames, used, passed, term, offered, ready, minor, onMinor, onUse }: Props) {
   const [swapping, setSwapping] = useState(false);
   const [everything, setEverything] = useState(false);
   const pick = (code: string) => { setSwapping(false); setEverything(false); onUse(code); };
@@ -54,7 +55,7 @@ export function FillRow({ title, slot, courses, grades, names, onNames, used, pa
   if (slot && slot.codes.length > 0) return (
     <>
       {back}
-      <CoursePicker slot={slot} courses={courses} grades={grades} used={used} passed={passed} term={term} ready={ready} onPick={pick} />
+      <CoursePicker slot={slot} courses={courses} grades={grades} used={used} passed={passed} term={term} offered={offered} ready={ready} onPick={pick} />
       {!slot.wide && (
         <section>
           {everything ? <><h4>Any UH course</h4>{search}</>

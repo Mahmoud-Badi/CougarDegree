@@ -2,6 +2,7 @@
 import { Fragment, useState } from 'react';
 import { levelOf, oneIn, struggled, type GradesByCourse } from '@/lib/grades';
 import { findCourses } from '@/lib/majors';
+import { plural } from '@/lib/names';
 import { notLately, offSeason, sortCourses, type Ready, type Slot, type Sort } from '@/lib/slots';
 import type { Courses } from '@/lib/types';
 import { Meter } from './Meter';
@@ -18,17 +19,19 @@ type Props = {
   passed: boolean;
   /** The semester it is planned in */
   term?: string;
+  /** What UH offers that semester, once its class list is out */
+  offered?: Record<string, [classes: number, open: number]>;
   /** Whether the plan has what a course needs by then */
   ready: (code: string) => Ready;
   onPick: (code: string) => void;
 };
 
 /** Only the courses that fit an open row, with how hard each was and whether the student can take it */
-export function CoursePicker({ slot, courses, grades, used, passed, term, ready, onPick }: Props) {
+export function CoursePicker({ slot, courses, grades, used, passed, term, offered, ready, onPick }: Props) {
   const [sort, setSort] = useState<Sort>('easiest');
   const [text, setText] = useState('');
   const [shown, setShown] = useState(STEP);
-  const sorted = sortCourses(slot.codes, sort, courses, grades, ready, { wide: slot.wide, term: passed ? undefined : term });
+  const sorted = sortCourses(slot.codes, sort, courses, grades, ready, { wide: slot.wide, term: passed ? undefined : term, offered: passed ? undefined : offered });
   const found = text.trim() ? new Set(findCourses(sorted.map(code => [code, courses[code].title]), text, Infinity).map(([code]) => code)) : null;
   const matching = found ? sorted.filter(code => found.has(code)) : sorted;
   const groups = { ready: term ? `You can take these by ${term}` : 'You can take these now', unknown: 'Read the prerequisites first', needs: 'These need another class first' };
@@ -61,8 +64,9 @@ export function CoursePicker({ slot, courses, grades, used, passed, term, ready,
                     {rate === null ? <span>Fewer than 20 grades on record</span>
                       : <span><Meter level={levelOf(rate)} /> {oneIn(rate)} struggled, {past.gpa!.toFixed(2)} average</span>}
                     {!passed && state.state === 'needs' && <span className="picker-needs">Needs {state.first.slice(0, 2).join(' and ')} first</span>}
-                    {notLately(past) && <span>Has not run since {past.last}</span>}
-                    {past?.only && (!passed && offSeason(past, term) ? <span className="picker-needs">Only runs in {past.only.toLowerCase()}, not in {term}</span> : <span>Only in {past.only.toLowerCase()}</span>)}
+                    {offered && !passed && (offered[code] ? <span>{plural(offered[code][0], 'class')} in {term}{offered[code][1] === 0 ? ', all full' : ''}</span> : <span className="picker-needs">Not offered in {term}</span>)}
+                    {(!offered || passed) && notLately(past) && <span>Has not run since {past.last}</span>}
+                    {(!offered || passed) && past?.only && (!passed && offSeason(past, term) ? <span className="picker-needs">Only runs in {past.only.toLowerCase()}, not in {term}</span> : <span>Only in {past.only.toLowerCase()}</span>)}
                   </span>
                 </button>
               </li>

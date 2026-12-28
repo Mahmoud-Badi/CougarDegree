@@ -464,6 +464,123 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
   .professors-list dl { gap: 2rem; text-align: left; }
 }
 
+/* My week: what a student asks for and the courses on the left, the calendar on the right */
+.week { display: grid; grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 3vw, 3rem); align-items: start; padding: 0 var(--edge) 3rem; background: var(--mist); }
+.week-none { padding: .5rem var(--edge) 4rem; background: var(--mist); }
+.week-none h2 { font-size: clamp(2.25rem, 5vw, 3.5rem); }
+.week-none p { max-width: 60ch; margin: .75rem 0 1.25rem; }
+.week-main { position: sticky; top: 1rem; }
+.week-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.week-head h2 { font-size: clamp(2.25rem, 4vw, 3.25rem); }
+.week select { min-height: 2.75rem; padding: 0 .5rem; border: 1px solid var(--steel); border-radius: var(--r); background: var(--card); font-weight: 600; cursor: pointer; }
+.week-steps { display: flex; align-items: center; gap: .6rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+.week-steps .button-quiet { width: 2.75rem; padding: 0; justify-content: center; }
+.week-steps .button-quiet:first-child .icon { rotate: 180deg; }
+.week-main > .plan-note { margin-top: .9rem; }
+
+.week-wishes { padding: 1.1rem 1.15rem 1.15rem; border: 1px solid var(--line); border-radius: var(--r-big); background: var(--card); box-shadow: var(--shadow); }
+.week-wishes h3 { font-size: 1.2rem; line-height: 1.25; }
+.week-wishes > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: .8rem; }
+.week-wishes > div label, .week-wishes legend { font-size: .9375rem; color: var(--slate); }
+.week-wishes > div select { display: block; width: 100%; margin-top: .2rem; color: var(--ink); }
+.week-wishes fieldset { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; padding: 0; border: 0; }
+.week-wishes legend { padding: 0; margin-bottom: .3rem; }
+.week-wishes fieldset label { position: relative; flex: 1; }
+.week-wishes fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.week-wishes fieldset span { display: grid; place-items: center; min-height: 2.75rem; border: 1px solid var(--steel); border-radius: var(--r); font-weight: 600; transition: background .15s, color .15s; }
+.week-wishes fieldset :checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.week-wishes fieldset :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.week-full { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: .4rem; }
+.week-full input { width: 1.1rem; height: 1.1rem; accent-color: var(--red); }
+.week-wishes .button { width: 100%; justify-content: center; }
+.week-wishes .fine { margin-top: .7rem; }
+
+.week-fill { margin-top: 1rem; padding: 1rem 1.15rem 1.15rem; border-radius: var(--r-big); background: var(--dock); color: var(--white); }
+.week-fill .button { margin-top: .75rem; }
+.week-courses { display: grid; gap: .6rem; margin-top: 1rem; }
+.week-course { padding: .85rem 1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); scroll-margin: 5rem; transition: border-color .2s; }
+.week-course[data-open] { border-color: var(--slate); }
+.week-course-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; line-height: 1.35; }
+.week-course-head p { min-width: 0; padding-top: .3rem; }
+.week-course-head small { display: block; margin-top: .1rem; font-size: .9375rem; color: var(--slate); }
+.week-course-head small.picker-needs { color: var(--accent); }
+.week-course-head .button-quiet { flex: none; }
+.week-picked { margin-top: .5rem; font-size: .9375rem; line-height: 1.45; color: var(--slate); }
+.week-picked b { color: var(--ink); }
+.week [data-full] { color: var(--accent); font-weight: 600; }
+.week-links { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin-top: .3rem; font-size: .9375rem; }
+.week-links > * { min-height: 2.25rem; display: inline-flex; align-items: center; }
+
+.section-list { display: grid; gap: .5rem; margin-top: .7rem; }
+.section-list :is(button, li > div) { display: grid; gap: .15rem; width: 100%; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); text-align: left; font-size: .9375rem; line-height: 1.4; transition: border-color .15s, background .15s; }
+.section-list button:hover { border-color: var(--slate); }
+.section-list button[aria-pressed=true] { border-color: var(--accent); background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.section-who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.section-who b { font-size: 1.0625rem; }
+.section-when { font-weight: 600; }
+.section-facts { display: flex; flex-wrap: wrap; gap: 0 .9rem; color: var(--slate); }
+.sections [data-full] { color: var(--accent); font-weight: 600; }
+.course-classes { padding: 0 var(--edge) clamp(2.5rem, 5vw, 4.5rem); }
+.course-classes > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2rem clamp(1.5rem, 4vw, 4rem); max-width: 80rem; margin-top: 1rem; }
+.course-classes h2 { font-size: 2.25rem; }
+.course-classes h3 { font-size: 1.375rem; }
+.sections h5 { margin-top: 1rem; font-size: 1rem; }
+.sections > .button-quiet { margin-top: .6rem; }
+
+.calendar { --hour: 3.6rem; display: grid; grid-template: auto calc(var(--hours) * var(--hour)) / 3rem minmax(0, 1fr); margin-top: 1rem; }
+.calendar-days { grid-column: 2; display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); padding-bottom: .4rem; font-weight: 700; text-align: center; }
+.calendar-hours { display: grid; grid-auto-rows: var(--hour); font-size: .8125rem; color: var(--slate); font-variant-numeric: tabular-nums; }
+.calendar-hours span { translate: 0 -.6em; }
+.calendar-grid { position: relative; display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
+  background: linear-gradient(var(--line) 1px, transparent 1px) 0 -1px / 100% var(--hour), var(--card); }
+.calendar-day { position: relative; }
+.calendar-day + .calendar-day { border-left: 1px solid var(--line); }
+.calendar-class { position: absolute; display: flex; flex-direction: column; padding: .35rem .5rem; border: 2px solid var(--card); border-radius: 9px; background: var(--red); color: var(--white); text-align: left; font-size: .875rem; font-stretch: 88%; line-height: 1.25; overflow: hidden; }
+.calendar-class:hover { background: var(--brick); }
+.calendar-class[data-lab] { background: var(--dock); }
+.calendar-class[data-clash] { background: repeating-linear-gradient(-45deg, var(--brick) 0 8px, var(--red) 8px 16px); }
+.calendar-class b, .calendar-class span, .calendar-class small { display: block; }
+.calendar-class b { font-size: .9375rem; }
+.calendar-class small { font-size: .8125rem; opacity: .9; }
+.calendar-class[data-short] small { display: none; }
+.week-empty { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 1rem; text-align: center; }
+.week-empty b { display: block; font-size: 1.35rem; }
+.calendar-loose { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 0 3rem; }
+.calendar-loose button { min-height: 2.75rem; padding: .3rem .85rem; border: 1px dashed var(--slate); border-radius: var(--r); background: var(--card); text-align: left; line-height: 1.3; }
+
+.week-sum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.5rem 2.5rem; margin: 1.5rem 0 0 3rem; }
+.week-sum dl { display: grid; align-content: start; gap: .6rem; }
+.week-sum dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+.week-sum dt { color: var(--slate); line-height: 1.35; }
+.week-sum dd { font-size: 1.25rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.week-enroll h3 { font-size: 1.125rem; }
+.week-enroll ul { margin: .5rem 0 .9rem; }
+.week-enroll li { font-variant-numeric: tabular-nums; }
+.week-enroll li span { display: inline-block; min-width: 6.5rem; }
+.week-enroll p { display: flex; flex-wrap: wrap; gap: .5rem; }
+.week-main > .fine { max-width: 75ch; margin: 1.5rem 0 0 3rem; }
+@media (max-width: 75rem) { .week-sum { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 60rem) {
+  .week { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .week-side { display: contents; }
+  .week-side > * { margin-top: 0; }
+  .week-fill { order: -1; }
+  .week-main { position: static; scroll-margin: .75rem; }
+  .week-courses { order: 1; }
+}
+@media (max-width: 40rem) {
+  .planner[data-view=week] .planner-actions { display: none; }
+  .tab-first { display: none; }
+  .tab-name { display: inline-block; }
+  .tab-name::first-letter { text-transform: uppercase; }
+  .calendar { --hour: 3.1rem; grid-template-columns: 2.5rem minmax(0, 1fr); margin-right: calc(var(--edge) * -.4); }
+  .calendar-class { padding: .2rem .25rem; font-size: .75rem; font-stretch: 75%; line-height: 1.15; border-width: 1px; border-radius: 6px; }
+  .calendar-class b { font-size: .8125rem; }
+  .calendar-class small { font-size: .6875rem; }
+  .calendar-loose, .week-sum, .week-main > .fine { margin-left: 0; }
+  .week-steps { margin-left: 0; width: 100%; justify-content: space-between; }
+}
+
 /* Picking a class for an open row */
 .picker-tools { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin-top: .5rem; }
 .picker-tools input { flex: 1 1 11rem; min-width: 0; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--steel); border-radius: var(--r); background: var(--card); }
@@ -986,5 +1103,9 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
   .card, .card[data-state] { color: var(--ink) !important; background: none !important; box-shadow: inset 0 0 0 1px var(--slate) !important; }
   .card-main { min-height: 0; }
   .card-note { background: none; color: var(--ink); padding: 0; }
+  .week { display: block; padding: 0; background: none; }
+  .week-side, .week-steps, .week button:not(.calendar-class, .calendar-loose button), .week-main > .fine { display: none; }
+  .calendar { --hour: 1.9rem; break-inside: avoid; }
+  .calendar-class { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: .1rem .3rem; line-height: 1.1; }
   body { font-size: .75rem; }
 }

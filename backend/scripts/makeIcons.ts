@@ -1,11 +1,11 @@
 // Draws every app icon from the logo in lib/mark.ts. Run with: npm run icons
 import { writeFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { CAP, TOES } from '../lib/mark';
+import { FACE } from '../lib/mark';
 
 const RED = '#c8102e';
-const mark = TOES.map(({ x, y, rx, ry, turn }) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${x} ${y})"/>`).join('') + `<path d="${CAP}"/>`;
-/** A red tile with the white paw. "fill" is how much of the tile the paw takes, "round" its corners. */
+const mark = `<path fill-rule="evenodd" d="${FACE}"/>`;
+/** A red tile with the white cougar. "fill" is how much of the tile the face takes, "round" its corners. */
 const tile = (fill: number, round: number) => {
   const edge = 64 * (1 - fill) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="${round}" fill="${RED}"/><g fill="#fff" transform="translate(${edge} ${edge}) scale(${fill})">${mark}</g></svg>\n`;

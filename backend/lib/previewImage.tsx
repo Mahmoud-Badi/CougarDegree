@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
-import { CAP, TOES } from './mark';
+import { FACE } from './mark';
 import type { Shape } from './shapes';
 
 export const size = { width: 1200, height: 630 };
@@ -29,9 +29,8 @@ export async function previewImage({ title, line, shape }: { title: string; line
       <div style={{ fontFamily: 'Text', fontSize: 31, marginTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>{line}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <svg width={46} height={46} viewBox="0 0 64 64" fill="#fff">
-            {TOES.map(({ x, y, rx, ry, turn }) => <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} transform={`rotate(${turn} ${x} ${y})`} />)}
-            <path d={CAP} />
+          <svg width={50} height={50} viewBox="0 0 64 64" fill="#fff">
+            <path fillRule="evenodd" d={FACE} />
           </svg>
           CougarDegree
         </span>

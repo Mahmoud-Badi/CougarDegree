@@ -108,16 +108,16 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
 /* Header */
 .top { display: flex; align-items: center; gap: .5rem .75rem; padding: .6rem var(--edge); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: .55rem; font-size: 1.35rem; font-weight: 750; font-stretch: 85%; color: inherit; text-decoration: none; }
-/* The toes step down one after the other, then the cap lands. It hops when you point at it. */
-.logo { flex: none; overflow: visible; color: var(--mark); }
+/* The cougar blinks when the page opens and when you point at it */
+.logo { flex: none; color: var(--mark); }
 .foot .logo { color: var(--white); }
+.lids { transform-origin: 50% 44%; scale: 1 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .top .logo g { animation: step .45s calc(.1s + var(--toe) * .07s) var(--out) both; }
-  .top .logo path { transform-origin: 50% 60%; animation: land .6s .4s var(--out) both; transition: translate .35s var(--out), rotate .35s var(--out); }
-  .brand:hover .logo path { translate: 0 -5px; rotate: -7deg; }
+  .top .lids { animation: blink .32s .9s 2; }
+  .brand:hover .lids { animation: blink-again .32s; }
 }
-@keyframes step { from { opacity: 0; translate: 0 -9px; } }
-@keyframes land { from { opacity: 0; translate: 0 -14px; rotate: -14deg; } }
+@keyframes blink { 40%, 60% { scale: 1 1; } }
+@keyframes blink-again { 40%, 60% { scale: 1 1; } }
 .top nav { display: flex; gap: clamp(1rem, 2vw, 1.5rem); margin: 0 auto 0 1.5rem; }
 .top nav a { padding: .4rem 0; color: inherit; white-space: nowrap; font-weight: 550; text-decoration: 2px underline transparent; text-underline-offset: .35em; transition: text-decoration-color .2s; }
 .top nav a:hover { text-decoration-color: var(--red); }

@@ -7,11 +7,12 @@ A degree planner for University of Houston students, covering 160 degree plans a
 - **My grades.** Open your transcript PDF and see every class with its grade and professor, how it compares with the average, how much of the degree is done, your GPA over time and what to take next. There is a [made-up student](https://cougar-degree.vercel.app/my-grades?example=1) to try it with.
 - **Map.** See a degree as a map of prerequisites. Mark what you have passed and see what you can take next.
 - **Plan.** Lay out the semesters you have left, with your own start term, credit limit and summer choice. Move any course to another semester and see what that breaks. Share it as a link or print it.
+- **Pick a class.** Tap a row like "COSC Advanced Elective" and get only the courses that fit it, with how hard each one was. The ones you can take by that semester come first.
 - **Workload.** Every semester is rated light, normal or heavy from past grades. One tap spreads the hard courses out without moving graduation.
 - **Checklist.** See what is left before graduation: next semester, credits, each core area, the steps UH leaves to you, and the rules that cost students time or money.
 - **Minors.** Find the minors your courses already cover the most, and put the rest in your plan where they cost the fewest extra credits.
 - **GPA.** See the average you need for the GPA you want, and how one semester changes it.
-- **Grades and professors.** See how past students did in a course and compare the professors who taught it.
+- **Grades and professors.** See how past students did in a course, compare the professors who taught it, and add the one you want to your plan. Short notes say where a professor's grades differ from the rest of the course.
 - **Switch.** Compare how many of your credits would count toward each of the other degrees.
 - **Courses.** Look up a course to see what it needs and what it opens.
 - **Keep it.** Save a copy of your plans and grades as a file and open it on another device. There is no account, and Safari can clear a site you have not opened for a week.

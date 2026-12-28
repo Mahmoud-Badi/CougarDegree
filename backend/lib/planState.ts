@@ -25,6 +25,8 @@ export type PlanState = {
   /** Spread the hard courses out instead of keeping UH's order */
   spread: boolean;
   moves: Moves;
+  /** The professor a student wants for a course. Not part of a link. */
+  profs: Record<string, string>;
 };
 
 export const CREDIT_LIMITS = [6, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
@@ -42,7 +44,7 @@ export function upcomingTerm(today: Date): When {
 export function emptyState(map: DegreeMap, today: Date): PlanState {
   const terms = Object.values(Object.groupBy(map.nodes, node => node.term));
   const biggest = Math.max(...terms.map(nodes => nodes!.reduce((sum, node) => sum + node.credits, 0)));
-  const empty = { done: [], used: {}, choices: {}, extra: [], minor: null, added: [], ticked: [], spread: false, moves: {} };
+  const empty = { done: [], used: {}, choices: {}, extra: [], minor: null, added: [], ticked: [], spread: false, moves: {}, profs: {} };
   // a program that starts outside the fall runs in fixed steps, summers included
   const { season } = map.nodes[0];
   if (season !== 'Fall') return { ...empty, start: startTerms(today).find(term => term.season === season)!, limit: biggest, summers: true };

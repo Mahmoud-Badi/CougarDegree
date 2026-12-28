@@ -441,13 +441,45 @@ a.button-light { display: inline-flex; align-items: center; gap: .5rem; text-dec
 .grade-bars span:last-child { grid-area: 1 / 2; margin-left: calc((100% - 3.25rem) * var(--share) + .5rem); font-variant-numeric: tabular-nums; }
 .grade-bars [data-struggled] i { background: var(--mark); }
 @keyframes grow { from { scale: 0 1; } }
-.professors table { width: 100%; margin-top: .75rem; border-collapse: collapse; }
-.professors th, .professors td { padding: .5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.professors thead th { font-size: .9375rem; font-weight: 450; line-height: 1.2; color: var(--slate); vertical-align: bottom; }
-.professors td, .professors thead th:not(:first-child) { width: 5.5rem; padding-left: 1rem; text-align: right; font-variant-numeric: tabular-nums; }
-.professors tbody th { font-weight: 650; }
-.professors small { display: block; font-size: .875rem; font-weight: 450; color: var(--slate); }
-.professors .button-quiet { margin-top: 1rem; }
+.professors-sort, .picker-tools label { color: var(--slate); font-size: .9375rem; }
+.professors-sort select, .picker-tools select { min-height: 2.75rem; padding: 0 .5rem; border: 1px solid var(--steel); border-radius: var(--r); background: var(--card); color: var(--ink); }
+.professors-list { margin-top: .75rem; border-top: 1px solid var(--line); }
+.professors-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line); transition: background .25s, box-shadow .25s; }
+.professors-list > li[data-picked] { background: var(--tint); box-shadow: 0 0 0 .75rem var(--tint); clip-path: inset(0 -.75rem); }
+.professor-name b { display: block; font-size: 1.125rem; font-weight: 700; line-height: 1.25; }
+.professor-name small { display: block; margin-top: .15rem; font-size: .875rem; line-height: 1.35; color: var(--slate); }
+.professors-list dl { display: flex; gap: 1.1rem; text-align: right; }
+.professors-list dl div { display: flex; flex-direction: column-reverse; }
+.professors-list dt { font-size: .8125rem; font-stretch: 85%; color: var(--slate); }
+.professors-list dd { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.professor-notes { grid-column: 1 / -1; display: grid; gap: .2rem; font-size: .9375rem; line-height: 1.4; }
+.professor-notes li { padding-left: 1.5rem; }
+.professor-notes li[data-plain] { padding-left: 0; color: var(--slate); }
+.professor-notes .icon { float: left; margin: .2rem 0 0 -1.5rem; color: var(--slate); }
+.professor-notes [data-good] .icon { color: var(--accent); }
+.professor-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; }
+.professors > .button-quiet { margin-top: 1rem; }
+@media (max-width: 40rem) {
+  .professors-list > li { grid-template-columns: minmax(0, 1fr); }
+  .professors-list dl { gap: 2rem; text-align: left; }
+}
+
+/* Picking a class for an open row */
+.picker-tools { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin-top: .5rem; }
+.picker-tools input { flex: 1 1 11rem; min-width: 0; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--steel); border-radius: var(--r); background: var(--card); }
+.row-search input { width: 100%; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--steel); border-radius: var(--r); background: var(--card); }
+.picker-group { padding: 1.25rem 0 .4rem; font-weight: 700; }
+.picker-list { border-bottom: 1px solid var(--line); }
+.picker-list button { display: block; width: 100%; padding: .7rem .6rem; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; line-height: 1.35; transition: background .15s; }
+.picker-list button:hover, .picker-list button[aria-pressed=true] { background: var(--mist); }
+.picker-name { display: block; }
+.picker-facts { display: flex; flex-wrap: wrap; gap: 0 .9rem; margin-top: .15rem; font-size: .9375rem; color: var(--slate); }
+.picker-facts .meter { margin-right: .15rem; color: var(--ink); }
+.picker-needs { color: var(--accent); font-weight: 600; }
+.picker .button-quiet { justify-self: start; margin-top: .75rem; }
+.picked p { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sheet .picked h3 { margin: 0; font-size: 1.375rem; line-height: 1.2; }
+.card-with { display: block; margin-top: .2rem; font-size: .8125rem; font-stretch: 85%; line-height: 1.3; color: var(--slate); overflow-wrap: break-word; }
 .course-past { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 3rem clamp(2rem, 6vw, 6rem); padding: clamp(2.5rem, 5vw, 4.5rem) var(--edge); background: var(--mist); }
 .course-past h2 { margin-bottom: 1.25rem; font-size: 2.25rem; }
 .course-past + .course-facts { padding-top: clamp(2.5rem, 5vw, 4.5rem); }

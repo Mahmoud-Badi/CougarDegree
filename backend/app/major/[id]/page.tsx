@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Planner } from '@/components/Planner';
 import { courses, degrees, grades } from '@/lib/data';
-import type { CourseName } from '@/lib/majors';
 import { fullName } from '@/lib/names';
 import { UH_MAPS } from '@/lib/site';
 
@@ -28,9 +27,7 @@ export default async function MajorPage({ params }: PageProps<'/major/[id]'>) {
   const items = degree.terms.flatMap(term => term.items);
   const codes = new Set(items.flatMap(item => item.options?.flat() ?? []));
   const onMap = Object.fromEntries([...codes].map(code => [code, courses[code]]));
-  const core = Object.fromEntries([...new Set(items.flatMap(item => item.core ?? []))].map(area => [area,
-    Object.entries(courses).filter(([, course]) => course.core?.includes(area)).map(([code, course]): CourseName => [code, course.title])]));
-  const past = Object.fromEntries([...codes, ...Object.values(core).flat().map(([code]) => code)].flatMap(code => grades[code] ? [[code, grades[code]]] : []));
+  const past = Object.fromEntries([...codes].flatMap(code => grades[code] ? [[code, grades[code]]] : []));
   const related = degrees.filter(d => d.major === degree.major && d.id !== degree.id);
 
   return (
@@ -43,7 +40,7 @@ export default async function MajorPage({ params }: PageProps<'/major/[id]'>) {
         </p>
         {(degree.entry || degree.note) && <p>{degree.entry} {degree.note}</p>}
       </section>
-      <Planner degree={degree} courses={onMap} core={core} grades={past} />
+      <Planner degree={degree} courses={onMap} grades={past} />
       <section className="check">
         <h2>Check these yourself</h2>
         <ul>

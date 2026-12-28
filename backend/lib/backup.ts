@@ -14,6 +14,7 @@ const PARTS: { [Key in keyof PlanState]: (value: unknown) => boolean } = {
   done: isTexts, extra: isTexts, added: isTexts, ticked: isTexts,
   used: value => isObject(value) && isTexts(Object.values(value)),
   moves: value => isObject(value) && isTexts(Object.values(value)),
+  profs: value => isObject(value) && isTexts(Object.values(value)),
   choices: value => isObject(value) && Object.values(value).every(Number.isInteger),
   minor: value => value === null || typeof value === 'string',
   start: value => isObject(value) && /^(Spring|Summer|Fall)$/.test(String(value.season)) && Number.isInteger(value.year),

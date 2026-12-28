@@ -35,6 +35,10 @@ export default function AboutPage() {
       <p>Difficulty is the share of past students who got a D or an F, or dropped: high from 20%, medium from 10%. A semester&apos;s weight is its credits, counted up more for courses where many struggled. It is called heavy when it weighs more than about 5 in 6 of the semesters on UH&apos;s own maps, and light when it is among the lightest tenth. Both come from grades, so they say nothing about hours of work, and a small upper-level class can look easier than it is.</p>
       <p>A course counts as fall-only or spring-only when it ran in at least three of the last five years and never in the other season. The plan then keeps it there, unless UH&apos;s own map says otherwise.</p>
 
+      <h2>Which classes fit a row</h2>
+      <p>Core areas use the courses UH approved. For a row like &ldquo;COSC Advanced Elective&rdquo; the list goes by the subject and level in its name, so it can include a course your department doesn&apos;t accept. When a name says too little, the page tells you and you can search all courses.</p>
+      <p>The notes on professors compare their grades with everyone else&apos;s in the same course. They are not reviews. For those there is a link to Rate My Professors, whose terms don&apos;t allow copying them here.</p>
+
       <h2>What it doesn&apos;t check</h2>
       <p>Minimum grades, residency, your college&apos;s advanced hours, transfer rules, admission to a college, and next semester&apos;s class schedule. If you started before Fall 2026, your requirements may come from an older catalog.</p>
 

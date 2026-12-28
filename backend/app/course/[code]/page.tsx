@@ -42,7 +42,7 @@ export default async function CoursePage({ params }: PageProps<'/course/[code]'>
       <CourseMap course={entry(code)} needs={needs} opens={opens} />
       <section className="course-past">
         <div><h2>How past students did</h2><GradeSummary grades={grades[code]} /></div>
-        <div><h2>Who taught it</h2><Professors list={professors[code] ?? []} /></div>
+        <div><h2>Who taught it</h2><Professors list={professors[code] ?? []} course={grades[code]} /></div>
       </section>
       <section className="course-facts">
         <div>

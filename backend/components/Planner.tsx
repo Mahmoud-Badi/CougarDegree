@@ -8,12 +8,13 @@ import type { GradesByCourse } from '@/lib/grades';
 import { findCourses, type CourseName } from '@/lib/majors';
 import { coreProgress } from '@/lib/checklist';
 import { EXAMPLE, EXAMPLE_PROFESSORS } from '@/lib/example';
-import { counts, minorNamed, placeCourses, type Minor } from '@/lib/minors';
+import { counts, forMinor, minorNamed, placeCourses, type Minor } from '@/lib/minors';
 import { lowerFirst, plural, rowLabel, termName } from '@/lib/names';
 import { codesIn, markPassed, timesAgain } from '@/lib/passed';
 import { addedIn, clearPassed, CREDIT_LIMITS, emptyState, fromQuery, startAfter, startTerms, toQuery, type PlanState } from '@/lib/planState';
 import { handoff, NO_RECORD, recordOf, withGrade, type StudentRecord } from '@/lib/record';
 import { applyMoves, cannotWait, loadIn, moveTargets, planRest, spreadOut, troubles, weightOf, type PlannedTerm, type Trouble, type When } from '@/lib/schedule';
+import { readyFor, repeats, slotFor } from '@/lib/slots';
 import { readTranscript, settle, type Attempt } from '@/lib/transcript';
 import type { Courses, Degree } from '@/lib/types';
 import { Checklist } from './Checklist';
@@ -31,8 +32,6 @@ type Props = {
   degree: Degree;
   /** Only the courses on this map */
   courses: Courses;
-  /** Approved courses for each core area on this map */
-  core: Record<string, CourseName[]>;
   /** Past grades of the courses above */
   grades: GradesByCourse;
 };
@@ -42,7 +41,7 @@ const TABS: Record<View, string> = { map: 'Degree map', grades: 'My grades', pla
 
 const list = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
-export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }: Props) {
+export function Planner({ degree, courses: mapCourses, grades: mapGrades }: Props) {
   const [state, setState] = useState<PlanState>(() => emptyState(buildDegreeMap(degree, mapCourses), new Date(2026, 11, 1)));
   const [record, setRecord] = useState<StudentRecord>(NO_RECORD);
   const [today, setToday] = useState<Date | null>(null);
@@ -135,7 +134,8 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
     return () => clearTimeout(timer);
   }, [view, message]);
 
-  const needsAll = view === 'check' || view === 'grades' || state.minor !== null || state.added.length > 0 || Object.keys(state.used).length > 0;
+  const needsAll = view === 'check' || view === 'grades' || state.minor !== null || state.added.length > 0 || Object.keys(state.used).length > 0
+    || (details !== null && !map.byId.get(details)?.item.options);
   useEffect(() => {
     if (!needsAll) return;
     loadCourses();
@@ -331,6 +331,17 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
 
   const openCourses = map.nodes.filter(node => node.item.options && open.has(node.id));
   const codes = passedRows.flatMap(id => codesIn(map.byId.get(id)!, state.used));
+
+  // what the open side sheet needs: the courses for its row, and what the student has by that semester
+  const row = details ? map.byId.get(details) : undefined;
+  const place = plan.findIndex(term => details && term.ids.includes(details));
+  const codesOf = (ids: string[]) => ids.filter(id => id !== details).flatMap(id => codesIn(map.byId.get(id)!, state.used));
+  const have = new Set([...codesOf(passedRows), ...state.extra, ...plan.slice(0, Math.max(0, place)).flatMap(term => codesOf(term.ids))]);
+  const beside = new Set(place < 0 ? [] : codesOf(plan[place].ids));
+  const minor = minors?.find(one => one.id === state.minor);
+  const fits = row && allCourses && allGrades && (minors || !state.minor) ? slotFor(row, courses, minor, degree.major) : undefined;
+  const taken = new Set(row && repeats(row) ? [] : [...codesOf(map.nodes.map(node => node.id)), ...state.extra]);
+  const slot = fits && { ...fits, codes: fits.codes.filter(code => !taken.has(code)) };
   const cores = passedRows.filter(id => !state.used[id]).flatMap(id => map.byId.get(id)!.item.core ?? []);
 
   return (
@@ -359,7 +370,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
             {(done.size > 0 || state.extra.length > 0) && (
               <button type="button" className="button-quiet" onClick={() => {
                 if (!confirm('This clears every course you marked and planned on this map. Continue?')) return;
-                update({ done: [], used: {}, choices: {}, extra: [], minor: null, added: [], moves: {}, spread: false });
+                update({ done: [], used: {}, choices: {}, extra: [], minor: null, added: [], moves: {}, spread: false, profs: {} });
                 setMessage('');
                 setGuide(view === 'map');
               }}>Clear</button>
@@ -427,7 +438,7 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
           </div>
         )}
 
-        {(view === 'map' || view === 'plan') && <CourseBoard map={map} columns={columns} states={states} used={state.used} choices={state.choices} urgent={urgent}
+        {(view === 'map' || view === 'plan') && <CourseBoard map={map} columns={columns} states={states} used={state.used} profs={state.profs} choices={state.choices} urgent={urgent}
           trouble={new Map(wrong.map(({ id, why }) => [id, why]))} label={view === 'map' ? `${degree.major} degree map` : 'My semester plan'}
           onCard={view === 'map' ? togglePassed : setDetails} onDetails={setDetails}
           onColumn={view === 'map' ? toggleAll : undefined} onMove={view === 'plan' ? move : undefined} />}
@@ -482,7 +493,12 @@ export function Planner({ degree, courses: mapCourses, core, grades: mapGrades }
         </div>
       </div>}
 
-      <DetailsDialog id={details} names={names} onNames={loadNames} credits={passedCredits} map={map} courses={courses} core={core} grades={grades}
+      <DetailsDialog id={details} names={names} onNames={loadNames} credits={passedCredits} map={map} courses={courses} grades={grades}
+        slot={slot} ready={code => readyFor(code, courses, have, beside)} minor={row && forMinor(row) ? minor : undefined} onMinor={row && forMinor(row) && !state.minor && !degree.entry ? () => { setDetails(null); show('check'); } : undefined}
+        profs={state.profs} onProfessor={(code, name) => {
+          const { [code]: _, ...rest } = state.profs;
+          update({ profs: name ? { ...rest, [code]: name } : rest });
+        }}
         why={details ? problemAt(wrong, details) : undefined}
         term={plan.filter(term => details && term.ids.includes(details)).map(termName)[0]}
         targets={view === 'plan' && details && !done.has(details) ? moveTargets(base, state.start).map(term => {

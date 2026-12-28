@@ -13,6 +13,8 @@ type Props = {
   columns: Column[];
   states: Record<string, RowState>;
   used: Record<string, string>;
+  /** The professor picked for a course */
+  profs: Record<string, string>;
   choices: Record<string, number>;
   /** Rows that move graduation when they are put off */
   urgent?: ReadonlySet<string>;
@@ -33,7 +35,7 @@ const SETTLE = { type: 'spring', stiffness: 260, damping: 32, mass: .9 } as cons
 const SETTLE_MS = 620;
 const STRUGGLED = { low: 'Few past students struggled', medium: 'Some past students struggled', high: 'Many past students struggled' };
 
-export function CourseBoard({ map, columns, states, used, choices, urgent, trouble, label, onCard, onDetails, onColumn, onMove }: Props) {
+export function CourseBoard({ map, columns, states, used, profs, choices, urgent, trouble, label, onCard, onDetails, onColumn, onMove }: Props) {
   const still = useReducedMotion();
   const board = useRef<HTMLDivElement>(null);
   const cards = useRef(new Map<string, HTMLElement>());
@@ -172,6 +174,7 @@ export function CourseBoard({ map, columns, states, used, choices, urgent, troub
                     const code = rowLabel(node, choices[id]);
                     const state = states[id];
                     const course = used[id];
+                    const wanted = (course ? [course] : node.codes).flatMap(taken => profs[taken] ?? []);
                     return (
                       <motion.li key={id} layoutId={id} transition={still ? { duration: 0 } : { ...SETTLE, delay: Math.min(.25, c * .025 + i * .01) }}
                         ref={element => {
@@ -199,6 +202,7 @@ export function CourseBoard({ map, columns, states, used, choices, urgent, troub
                           {node.rate !== null && <span className="card-level"><Meter level={levelOf(node.rate)} /><span className="sr-only">{STRUGGLED[levelOf(node.rate)]}</span></span>}
                           {node.title !== code && <span className="card-name">{node.title}</span>}
                           {course && <span className="card-note">{course}</span>}
+                          {onMove && wanted.length > 0 && <span className="card-with">with {[...new Set(wanted)].join(' and ')}</span>}
                           {trouble.has(id) && <span className="card-note" data-wrong>{trouble.get(id)}</span>}
                           {urgent?.has(id) && !trouble.has(id) && <span className="card-note">Can&apos;t wait</span>}
                           <span className="sr-only">{{ passed: 'Passed', open: 'Open to you', locked: 'Not open yet' }[state]}</span>

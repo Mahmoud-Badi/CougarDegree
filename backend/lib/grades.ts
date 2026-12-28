@@ -13,6 +13,8 @@ export type Grades = {
   only?: 'Fall' | 'Spring';
   /** It usually runs in summer too */
   summer?: boolean;
+  /** The latest semester on record */
+  last?: string;
 };
 export type GradesByCourse = Record<string, Grades>;
 export type Professor = { name: string; last: string; gpa: number; counts: Counts };

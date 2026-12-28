@@ -143,7 +143,8 @@ def main():
             sections.setdefault((row["section"], tuple(row["counts"])), row)
         entry = {**(add_up(sections.values()) or {}), **when_offered({r["term"] for r in rows})}
         if entry:
-            grades[code] = entry
+            year, season = max(r["term"] for r in rows)
+            grades[code] = {**entry, "last": f"{SEASONS[season]} {year}"}
         if people := by_professor(rows):
             professors[code] = people
         if names := by_term(rows):

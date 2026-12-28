@@ -66,6 +66,9 @@ RULES = {
     "Education, Non-Certification Track": (15, 9, 2.0, "2021", EDUCATION + "education-minor/ed-minor-no-cert-12-2021.pdf", [
         (3, "", "EDUC 1301, CUIN 3316 3321"), (3, "", "HDFS 3300"),
         (9, "Electives", "ARED 3305, CUIN 3302 3347 4303 4315 4332 4361 4375, ELED 3320 3322, HLT 3303, EDUC 2301, SPEC 4364, MUED 2342")], ""),
+    "English": (15, 12, 2.0, "", CLASS + "english/programs/undergraduate-studies/degree-program/", [
+        (12, "Advanced English", "ENGL 3000+"), (3, "One more above the 1000 level", "ENGL 2000+")],
+        "The department approves the courses."),
     "Energy and Sustainability": (18, 9, 2.0, "2025", HONORS + "energy-sustainability/courses/index.php", [
         (3, "", "ENRG 3310"), (3, "", "ENRG 4320"),
         (6, "Energy production and management", "ARAB 3377, ECON 4302, ENRG 3312 3377 4397, FINA 4370 4372 4373, INDE 3333, MIS 4390, POLS 4341 4349, SCM 4302, TECH 1325"),
@@ -140,6 +143,9 @@ RULES = {
         (3, "", "POPH 2300"), (3, "", "SOC 3352 3353"),
         (9, "Electives", "SOC 3357 3380 3327 3328 3344 3351 3390 3392, COMM 3300 3301 3303 3340 3304, ECON 3368 4345 4374, HIST 3303 3316, PHIL 3354, POLS 3319 3375, POPH 3331, COSC 2306 3337 4337, MATH 4322")],
         "POPH 2300 needs a C. At most 6 hours can also count for a major in the same college."),
+    "Physics": (17, 9, 2.0, "", UH + "nsm/physics/undergraduate/degree-reqs/", [
+        (3, "", "PHYS 2325"), (1, "", "PHYS 2125"), (3, "", "PHYS 2326"), (1, "", "PHYS 2126"), (3, "", "PHYS 3315"), (6, "Advanced physics", "PHYS 3000+ -3396 -3398 -3399 -4396 -4398 -4399")],
+        "Independent study, senior research and an honors thesis do not count as advanced hours."),
     "Psychology": (18, 9, 2.0, "", CLASS + "psychology/undergraduate/minor/", [
         (3, "", "PSYC 2301"), (3, "", "PSYC 2305"), (9, "Advanced psychology", "PSYC 3000+"), (3, "Any psychology", "PSYC 1000+")],
         "Every course needs a C or higher. Most advanced courses also ask for PSYC 2317 first."),
@@ -155,6 +161,10 @@ RULES = {
         (9, "Advanced courses", "RELS 3000+, ANTH 3335 3338 3348, CCS 3393, ENGL 4360, HIST 3391 4332, ILAS 3300, WCL 3341")], ""),
     "Sociology": (18, 9, 2.0, "", CLASS + "sociology/undergraduate-program/minors/sociology-minor/index.php", [
         (3, "", "SOCI 1301"), (12, "Advanced sociology", "SOC 3000+"), (3, "Any sociology", "SOC 1000+, SOCI 1000+")], ""),
+    "Spanish for the Global Professions": (15, 15, 2.0, "", CLASS + "spanish/undergraduate/index.php", [
+        (3, "", "SPAN 3301 3307"), (3, "", "SPAN 3302 3308"), (3, "", "SPAN 3339"),
+        (6, "One track: business, health or translation", "SPAN 3341 3342 3343 4343 3312 4313 4387")],
+        "The second course in each pair is for heritage speakers. Business is SPAN 3341 and 3342, health is 3343 and 4343, translation is 3312 with 4313 or 4387."),
     "Spanish": (15, 9, 2.0, "", CLASS + "spanish/undergraduate/index.php", [
         (3, "", "SPAN 2312 2308"), (3, "", "SPAN 3301 3307"), (3, "", "SPAN 3302 3308"), (6, "Advanced Spanish", "SPAN 3000+")],
         "The second course in each pair is for heritage speakers."),
@@ -171,7 +181,7 @@ LIMITS = {
     "Latin American Studies": {"share": 6}, "Leadership Studies": {"share": 6}, "Legal Studies": {"share": 6},
     "Lesbian, Gay, Bisexual and Transgender (LGBT) Studies": {"share": 6}, "Medicine and Society": {"share": 6},
     "National Security Studies": {"share": 6}, "Petroleum Engineering": {"college": "Engineering", "closed": ["Petroleum Engineering"]},
-    "Population Health": {"share": 6}, "Quantitative Social Science": {"share": 6}, "Women’s Studies": {"share": 6},
+    "Physics": {"closed": ["Physics"]}, "Population Health": {"share": 6}, "Quantitative Social Science": {"share": 6}, "Women’s Studies": {"share": 6},
 }
 
 MANAGEMENT = "https://www.bauer.uh.edu/undergraduate/management/tracks.php"

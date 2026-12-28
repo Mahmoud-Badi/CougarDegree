@@ -6,7 +6,7 @@ function store(start: Record<string, string> = {}) {
   return { get length() { return map.size; }, key: (i: number) => [...map.keys()][i] ?? null, getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value), map };
 }
 const majors = new Set(['biology-bs', 'art-ba']);
-const plan = { done: ['0-1'], used: { '0-2': 'ARTH 1300' }, choices: { '1-1': 1 }, extra: [], minor: null, added: [], ticked: ['advisor'], start: { season: 'Fall', year: 2027 }, limit: 15, summers: false, spread: false, moves: {} };
+const plan = { done: ['0-1'], used: { '0-2': 'ARTH 1300' }, choices: { '1-1': 1 }, extra: [], minors: [], own: {}, second: null, added: [], ticked: ['advisor'], start: { season: 'Fall', year: 2027 }, limit: 15, summers: false, spread: false, moves: {} };
 const record = { attempts: [{ code: 'BIOL 1306', credits: 3, grade: 'A', status: 'passed', transfer: false, term: 'Fall 2025' }], gpa: 4, hours: 3 };
 
 test('a saved copy brings everything back on another device', () => {

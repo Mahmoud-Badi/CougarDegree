@@ -6,33 +6,11 @@ import { choicesFor, closestMinors, fillRules, findMinors, leftOf, passedOf, typ
 import { plural } from '@/lib/names';
 import type { Courses, Degree } from '@/lib/types';
 
-type Props = {
-  minors: Minor[];
-  minor: string | null;
-  degree: Degree;
-  passed: string[];
-  planned: string[];
-  courses: Courses;
-  grades: GradesByCourse;
-  /** Credits UH's map of this degree keeps for a minor */
-  kept: number;
-  /** Credits planned on top of the degree */
-  beyond: number;
-  onPick: (id: string | null) => void;
-  /** Puts courses in the plan */
-  onAdd: (codes: string[]) => void;
-  /** Takes a planned course out of the plan. Missing when the degree itself asks for it. */
-  onRemove: (code: string) => (() => void) | undefined;
-};
+type Shared = { passed: string[]; planned: string[]; courses: Courses };
 
 const SHOWN = 6;
 
-export function MinorPicker(props: Props) {
-  const minor = props.minors.find(m => m.id === props.minor);
-  return minor ? <Chosen {...props} chosen={minor} /> : <Search {...props} />;
-}
-
-function Search({ kept, minors, degree, passed, planned, courses, onPick }: Props) {
+export function MinorSearch({ minors, degree, passed, planned, courses, onPick }: Shared & { minors: Minor[]; degree: Degree; onPick: (id: string) => void }) {
   const [text, setText] = useState('');
   const [all, setAll] = useState(false);
   const closest = new Map(closestMinors(minors, degree, passed, planned, courses).map(({ minor, covered }) => [minor.id, covered]));
@@ -42,20 +20,17 @@ function Search({ kept, minors, degree, passed, planned, courses, onPick }: Prop
   const found = text.trim() ? findMinors([...tracks, ...open], text) : all ? open : [...tracks, ...near.slice(0, SHOWN)];
   return (
     <>
-      {kept > 0 && <p><b>Your degree map sets aside {kept} credits for a minor.</b></p>}
-      <p>{text.trim() || all ? `UH lists ${open.length} minors. The ones without a number open on UH's own page.`
+      <p>{text.trim() || all ? `UH has ${open.length} minors besides your own major. For the ones marked Paste, you copy the course list from UH's page.`
         : near.length > 0 ? 'These need the fewest extra courses, going by what you have passed and planned.' : 'UH has a minor for almost everything. Search for one.'}</p>
       <label className="field minor-search">Find a minor <input type="search" value={text} placeholder="Business" onChange={event => setText(event.target.value)} /></label>
       <ul className="minor-list">
         {found.map(m => (
           <motion.li key={m.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .25 }}>
-            {m.rules ? (
-              <button type="button" onClick={() => onPick(m.id)}>
-                <b>{m.name}{m.major && ' track'}</b>
-                <span className="bar"><i style={{ scale: `${(closest.get(m.id) ?? 0) / m.hours!} 1` }} /></span>
-                <small>{closest.has(m.id) ? `${closest.get(m.id)} of ${m.hours} credits fit` : `${m.hours} credits`}</small>
-              </button>
-            ) : <a href={m.url}><b>{m.name}</b><small>UH&apos;s page</small></a>}
+            <button type="button" onClick={() => onPick(m.id)}>
+              <b>{m.name}{m.major && ' track'}</b>
+              {m.rules && <span className="bar"><i style={{ scale: `${(closest.get(m.id) ?? 0) / m.hours!} 1` }} /></span>}
+              <small>{!m.rules ? 'Paste its list' : closest.has(m.id) ? `${closest.get(m.id)} of ${m.hours} credits fit` : `${m.hours} credits`}</small>
+            </button>
           </motion.li>
         ))}
       </ul>
@@ -65,7 +40,18 @@ function Search({ kept, minors, degree, passed, planned, courses, onPick }: Prop
   );
 }
 
-function Chosen({ chosen, degree, passed, planned, courses, grades, beyond, onPick, onAdd, onRemove }: Props & { chosen: Minor }) {
+type ChosenProps = Shared & {
+  chosen: Minor;
+  grades: GradesByCourse;
+  onAdd: (codes: string[]) => void;
+  /** Takes a planned course out of the plan. Missing when the degree itself asks for it. */
+  onCourse: (code: string) => (() => void) | undefined;
+  onRemove: () => void;
+  /** Only for a list the student pasted */
+  onEdit?: () => void;
+};
+
+export function ChosenMinor({ chosen, passed, planned, courses, grades, onAdd, onCourse, onRemove, onEdit }: ChosenProps) {
   const states = fillRules(chosen, passed, planned, courses);
   const left = leftOf(states);
   const done = passedOf(states);
@@ -92,11 +78,11 @@ function Chosen({ chosen, degree, passed, planned, courses, grades, beyond, onPi
   return (
     <>
       <div className="minor-head">
-        <h3>{chosen.name}</h3>
-        <button type="button" className="link" onClick={() => onPick(null)}>Choose another</button>
+        <h3>{chosen.name} {chosen.major ? 'track' : 'minor'}</h3>
+        <button type="button" className="link" onClick={onRemove}>Remove</button>
+        {onEdit && <button type="button" className="link" onClick={onEdit}>Change the list</button>}
       </div>
-      <p>{done} of {chosen.hours} credits passed, {chosen.hours! - left - done} planned, <b>{left} still to pick</b>.
-        {beyond > 0 && ` Your plan now has ${plural(beyond, 'credit')} on top of the ${degree.credits} your degree needs.`}</p>
+      <p>{done} of {chosen.hours} credits passed, {chosen.hours! - left - done} planned, <b>{left} still to pick</b>.</p>
       {required.length > 0 && <button type="button" className="button" onClick={() => onAdd(required)}>Put the {plural(required.length, 'required course')} in my plan</button>}
       <ol className="rules">
         {parts.map(({ title, group }, i) => {
@@ -109,7 +95,7 @@ function Chosen({ chosen, degree, passed, planned, courses, grades, beyond, onPi
               <p><b>{title}</b> {credits - open} of {credits} credits</p>
               {uses.length > 0 && (
                 <ul>{uses.map(use => {
-                  const remove = use.passed ? undefined : onRemove(use.code);
+                  const remove = use.passed ? undefined : onCourse(use.code);
                   return <li key={use.code} data-passed={use.passed || undefined}><b>{use.code}</b> {courses[use.code]?.title} <small>{use.passed ? 'passed' : 'planned'}</small>
                     {remove && <button type="button" className="link" aria-label={`Take ${use.code} out of my plan`} onClick={remove}>Take out</button>}</li>;
                 })}</ul>
@@ -130,7 +116,8 @@ function Chosen({ chosen, degree, passed, planned, courses, grades, beyond, onPi
           <button type="button" className="link" onClick={() => onAdd([group[0]])}>Add {group[0]}</button></p>
       ))}
       <p className="fine">
-        From <a href={chosen.url}>UH&apos;s page</a>, {chosen.year ? `for ${chosen.year}` : 'which has no date on it'}.
+        {chosen.own ? <>From the list you copied off <a href={chosen.url}>UH&apos;s page</a>. Which of them are required is not in it, so check that there.</>
+          : <>From <a href={chosen.url}>UH&apos;s page</a>, {chosen.year ? `for ${chosen.year}` : 'which has no date on it'}.</>}
         {chosen.gpa && ` It asks for a ${chosen.gpa.toFixed(2)} GPA.`}
         {chosen.advanced && ` At least ${chosen.advanced} credits have to be at the 3000 level or up.`}
         {chosen.note && ` ${chosen.note}`} Have the department confirm it before you count on it.

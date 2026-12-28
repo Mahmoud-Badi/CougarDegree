@@ -21,8 +21,10 @@ export type Transcript = {
   hours?: number;
   /** Lines that may name the student's major, the latest last */
   programs: string[];
-  /** The minor on the latest semester, as printed: "Mathematics" */
-  minor?: string;
+  /** The minors on the latest semester, as printed: "Mathematics" */
+  minors: string[];
+  /** The majors on the latest semester, as printed: "Plan: Computer Science, BS Major" */
+  plans: string[];
   /** The transcript marks the Texas core as completed */
   coreDone?: true;
   /** Drops UH counts toward the limit of six */
@@ -70,7 +72,9 @@ export function readTranscript(text: string, known: { has(code: string): boolean
   let transfer = false;
   let term: string | undefined;
   let naming = false; // more instructors can follow, one on each line
-  let minor: string | undefined;
+  let minors: string[] = [];
+  let plans: string[] = [];
+  let listed = 0; // how many rows were read when the plans were
   let since = 0; // the first row after the last "Transferred to Term"
   let moved = false;
   for (const line of text.replace(/\r/g, '').split('\n')) {
@@ -112,10 +116,15 @@ export function readTranscript(text: string, known: { has(code: string): boolean
       ownRecord = true;
       transfer = false;
     } else if (!isCourse && /transfer|test credit|credit by exam|advanced placement/i.test(line)) transfer = true;
-    if (/^\s*program:/i.test(line)) minor = undefined; // each semester lists its plans again
+    if (/^\s*program:/i.test(line) && attempts.length !== listed) { minors = []; plans = []; listed = attempts.length; } // each semester lists its plans again
     if (!isCourse && /\b(major|plan|program|degree)\b/i.test(line)) {
-      if (/\bminor\b/i.test(line)) minor = line.replace(/^\s*plan:|\bminor( in)?\b|,/gi, ' ').replace(/\s+/g, ' ').trim() || undefined;
-      else programs.push(line.trim());
+      if (/\bminor\b/i.test(line)) {
+        const minor = line.replace(/^\s*plan:|\bminor( in)?\b|,/gi, ' ').replace(/\s+/g, ' ').trim();
+        if (minor && !minors.includes(minor)) minors.push(minor);
+      } else {
+        programs.push(line.trim());
+        if (/^\s*plan:/i.test(line) && !plans.includes(line.trim())) plans.push(line.trim());
+      }
     }
     const isNew = row && !known.has(`${row[1]} ${row[2]}`);
     // a title can look like a course too: "HIST 2312 Western Civilization from 1450"
@@ -148,7 +157,7 @@ export function readTranscript(text: string, known: { has(code: string): boolean
   const printed = [...text.matchAll(/cum(?:ulative)?\.?\s*GPA:?\s*(\d\.\d{2,3})(?:[ \t]+Cum Totals[ \t]+[\d.]+[ \t]+[\d.]+[ \t]+(\d+\.\d+))?/gi)].at(-1);
   const drops = text.match(/51\.907[^\n]*?drops?\s+(\d)\b/i);
   return {
-    attempts, programs, minor,
+    attempts, programs, minors, plans,
     gpa: printed ? Number(printed[1]) : undefined,
     hours: printed?.[2] ? Number(printed[2]) : undefined,
     ...(/state mandated core\s+status:?\s+completed/i.test(text) && { coreDone: true as const }),

@@ -20,7 +20,7 @@ export default function AboutPage() {
       <h2>Where the data comes from</h2>
       <ul>
         <li><b>{degrees.length} degree plans.</b> Nearly all are the four-year academic maps UH publishes for <a href={UH_MAPS}>UHin4</a>. A program reads each PDF and checks that its credits add up to the total UH printed. Architecture, Multidisciplinary Engineering and two nursing programs have no map, so theirs were typed in from the plans their colleges post. Each page names its source and year.</li>
-        <li><b>{minors.filter(minor => !minor.major).length} minors</b> are on UH&apos;s list. For {minors.filter(minor => !minor.major && minor.rules).length} of them the course list is here too, taken from open UH pages. The others link to UH&apos;s catalog.</li>
+        <li><b>{minors.filter(minor => !minor.major).length} minors</b> are on UH&apos;s list. For {minors.filter(minor => !minor.major && minor.rules).length} of them the course list is here too, taken from open UH pages. The others are only in UH&apos;s catalog, so you paste the list yourself.</li>
         <li><b>{count('2024-2025')} courses</b> and their prerequisites come from the 2024-2025 <a href={CATALOG}>undergraduate catalog</a>, collected by the <a href={PUBLIC_DATA}>CougarGrades public data project</a>.</li>
         <li><b>{count('2026-2027')} COSC and MATH courses</b> come from the 2026-2027 catalog.</li>
         <li><b>{count('map')} courses</b> are on a degree plan but not in the catalog data, so their prerequisites are missing here.</li>

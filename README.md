@@ -11,7 +11,9 @@ A degree planner for University of Houston students, covering 160 degree plans a
 - **My week.** See the real classes UH offers for your planned courses: professor, past grades, time, room, format and seats. One tap builds a week without overlaps, with the professors whose past students got the best grades, around the hours and days off you want. Copy the class numbers and sign up in myUH.
 - **Workload.** Every semester is rated light, normal or heavy from past grades. One tap spreads the hard courses out without moving graduation.
 - **Checklist.** See what is left before graduation: next semester, credits, each core area, the steps UH leaves to you, and the rules that cost students time or money.
-- **Minors.** Find the minors your courses already cover the most, and put the rest in your plan where they cost the fewest extra credits.
+- **Minors.** Find the minors your courses already cover the most, and put the rest in your plan where they cost the fewest extra credits. You can have several. For a minor that is only in UH's catalog, paste UH's page and the site picks out the courses.
+- **Second major or degree.** See how much of another major your plan already covers, and add the rest.
+- **Capstone.** Science and math majors need one. A minor or second major can cover it, or a set of senior courses that go in the rows UH keeps for it.
 - **GPA.** See the average you need for the GPA you want, and how one semester changes it.
 - **Grades and professors.** See how past students did in a course, compare the professors who taught it, and add the one you want to your plan. Short notes say where a professor's grades differ from the rest of the course.
 - **Switch.** Compare how many of your credits would count toward each of the other degrees.
@@ -31,7 +33,7 @@ This started as a hackathon project in 2025. It is not an official UH site, so c
 |---|---|---|
 | 156 degree maps | The [UHin4 academic maps](https://www.uh.edu/retention-graduation-initiatives/uhin4/maps/), read from UH's PDFs | 2026-2027, except Public Policy (2025-2026) and Mathematics teachHOUSTON (2024-2025) |
 | 4 degrees without a map | The colleges' own degree plans, typed into [`plans.py`](importer/plans.py): Architecture (2022), Multidisciplinary Engineering (2026-2027), Nursing Second Degree (2023-2024) and RN to BSN (2022-2023) | |
-| 111 minors | UH's list of minors. 43 have their courses, from department pages, in [`minors.py`](importer/minors.py). The other 68 link to UH's page | 2026-2027 list, the page says the year of each source |
+| 111 minors | UH's list of minors. 46 have their courses, from department pages, in [`minors.py`](importer/minors.py). For the other 65, students paste the list from UH's page | 2026-2027 list, the page says the year of each source |
 | 4,045 courses | [cougargrades/publicdata](https://github.com/cougargrades/publicdata), a public copy of the undergraduate catalog | 2024-2025 |
 | 118 COSC and MATH courses | Catalog pages saved by hand | 2026-2027 |
 | 38 courses | Named on a map but missing from both catalogs, so they have no prerequisites here | |
@@ -78,7 +80,7 @@ This measures grades, not hours. A small upper-level class can look easier than 
 
 A transcript is read in the browser with pdf.js and is not sent anywhere. The reader takes the course, credits and grade from each line: failed and dropped courses are left out, courses in progress count as passed for the plan, and a course that is already on the map is not counted twice. Grades stay in the browser's storage and are never part of a shared link.
 
-UH's transcript also names the instructors, the core areas a course counts for, repeats and the minor, and all of it is used. A science lecture and its lab fill one row together, a course that is on a map many times (ensembles, studios) counts each time, and the plan starts after the semester that is in progress. For transfer credit the UH course counts, not the one from the other school.
+UH's transcript also names the instructors, the core areas a course counts for, repeats, minors and a second major, and all of it is used. A science lecture and its lab fill one row together, a course that is on a map many times (ensembles, studios) counts each time, and the plan starts after the semester that is in progress. For transfer credit the UH course counts, not the one from the other school.
 
 When a text has no instructors, UH's grade records fill the gap. [`grades.py`](importer/grades.py) writes who taught what and when. In 14,468 of 18,858 course and semester pairs there was one professor, and the site fills in the name. In the rest the student picks one. The records end in Spring 2026.
 
@@ -200,6 +202,8 @@ backend/
 - Most maps are for students starting in 2026-2027. Earlier students may follow an older catalog.
 - Professor reviews are links to Rate My Professors, because its terms do not allow copying them.
 - Music Therapy (B.M.T.) is missing, and Finance has no separate plans for its tracks, because UH's open pages do not list their courses.
+- A second major is worked out from its degree map: the core and free electives are left out, since the first major has them. Whether two majors make one degree or two, and how many courses they may share, is UH's call and is not checked.
+- A list a student pastes for a minor does not say which courses are required, so the site only counts credits from it.
 - Some minor sources are old or have no date. The LGBT Studies and Women's Studies lists are from 2016. The site shows this next to each minor.
 - Ask the catalog uses free quotas and allows 20 questions an hour per visitor.
 

@@ -4,13 +4,13 @@ import { motion } from 'motion/react';
 import { creditsNeeded, type DegreeMap, type Node } from '@/lib/degreeMap';
 import { advancedCredits, coreProgress } from '@/lib/checklist';
 import type { GradesByCourse } from '@/lib/grades';
-import { forMinor, type Minor } from '@/lib/minors';
+import type { Minor } from '@/lib/minors';
 import { plural, rowLabel, termName } from '@/lib/names';
 import type { PlanState } from '@/lib/planState';
 import { weightOf, type PlannedTerm } from '@/lib/schedule';
 import type { Courses, Degree } from '@/lib/types';
 import { SaveCopy } from './Backup';
-import { MinorPicker } from './MinorPicker';
+import { Programs, type ProgramActions } from './Programs';
 
 type Props = {
   degree: Degree;
@@ -21,13 +21,12 @@ type Props = {
   courses: Courses;
   grades: GradesByCourse;
   minors: Minor[] | null;
+  degrees: Degree[] | null;
+  programs: ProgramActions;
   /** Opens a row, to pick its course or see its grades */
   onDetails: (id: string) => void;
   onPlan: () => void;
   onTick: (id: string) => void;
-  onMinor: (id: string | null) => void;
-  onAdd: (codes: string[]) => void;
-  onRemove: (code: string) => (() => void) | undefined;
 };
 
 const POLICIES = 'https://www.uh.edu/provost/students/student-policies';
@@ -51,7 +50,7 @@ const HELP = [
 
 /** Everything between a student and graduation, with what to do about it */
 export function Checklist(props: Props) {
-  const { degree, map, done, state, plan, courses, grades, minors, onDetails, onPlan, onTick } = props;
+  const { degree, map, done, state, plan, courses, grades, minors, degrees, programs, onDetails, onPlan, onTick } = props;
   const creditsOf = (nodes: Node[]) => nodes.reduce((sum, node) => sum + node.credits, 0);
   const passed = map.nodes.filter(node => done.has(node.id));
   const open = map.nodes.filter(node => !done.has(node.id));
@@ -69,6 +68,9 @@ export function Checklist(props: Props) {
     { id: 'advisor', title: `See your advisor before you register${next ? ` for ${termName(next)}` : ''}`, text: 'Bring this plan. They know what your own record needs.', link: 'https://uh.navigate.eab.com/', label: 'Book it in Navigate' },
     { id: 'year', title: 'Ask which catalog year you follow', text: `This plan uses ${degree.year}. Your rules come from the year you started, unless you changed it.` },
     { id: 'grades', title: 'Ask which grades your major accepts', text: 'Some majors want a C or a set GPA in their own courses. That is not checked here.' },
+    ...state.minors.flatMap(id => minors?.find(minor => minor.id === id && !minor.major) ?? []).map(({ id, name, url }) =>
+      ({ id: `minor-${id}`, title: `Declare your ${name} minor`, text: 'It does not show up by itself when you finish the courses. Ask the department for an official minor plan.', link: url, label: "UH's page" })),
+    ...(state.second ? [{ id: 'second', title: 'Declare your second major', text: 'See an advisor in both departments first. They tell you if yours is one degree or two.' }] : []),
     ...(degree.entry ? [] : [{ id: 'internship', title: 'Get help finding an internship', text: 'Career Services reads resumes and lists internships.', link: 'https://www.uh.edu/ucs/', label: 'Career Services' }]),
     { id: 'apply', title: `Apply to graduate${last ? ` when ${termName(last)} starts` : ''}`, text: 'Nobody does it for you, and you need it even if you skip the ceremony. In AccessUH, open myUH, then Advising, then Apply for graduation. It has a deadline.', link: 'https://www.uh.edu/commencement/faqs/index.php', label: 'Dates and steps' }
   ];
@@ -126,11 +128,10 @@ export function Checklist(props: Props) {
 
       {!degree.entry && (
         <section id="minor">
-          <h2>Minor</h2>
+          <h2>Minors and second major</h2>
           <div className="minor">
-            {minors ? <MinorPicker minors={minors} minor={state.minor} degree={degree} kept={creditsOf(map.nodes.filter(forMinor))} passed={[...codesOf(passed), ...state.extra]} planned={codesOf(open)}
-              courses={courses} grades={grades} beyond={creditsOf(map.nodes.filter(node => node.item.added))}
-              onPick={props.onMinor} onAdd={props.onAdd} onRemove={props.onRemove} /> : <p>Loading minors</p>}
+            {minors ? <Programs {...programs} minors={minors} degrees={degrees} degree={degree} map={map} state={state} passed={[...codesOf(passed), ...state.extra]} planned={codesOf(open)}
+              courses={courses} grades={grades} /> : <p>Loading minors</p>}
           </div>
         </section>
       )}

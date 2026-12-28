@@ -1,4 +1,5 @@
 import { struggled, sum, type Counts, type Grades, type GradesByCourse, type Professor } from './grades';
+import { isCapstone } from './capstone';
 import { counts, forMinor, type Minor } from './minors';
 import { labOf } from './passed';
 import type { Node } from './degreeMap';
@@ -60,10 +61,10 @@ function levelIn(title: string): { fits: (number: string) => boolean; words: str
 const listed = (words: string[]) => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
 /**
- * The courses that fit an open row, going by its name: a core area, a language, the science list, a minor,
+ * The courses that fit an open row, going by its name: a core area, a language, the science list, a minor or capstone,
  * a subject with a level, or any course for a free elective. Null when the name does not say enough.
  */
-export function slotFor(node: Node, courses: Courses, minor?: Minor, major = ''): Slot | null {
+export function slotFor(node: Node, courses: Courses, minors: Minor[] = [], major = ''): Slot | null {
   if (node.item.options) return null;
   const { title } = node;
   const all = Object.keys(courses);
@@ -89,10 +90,13 @@ export function slotFor(node: Node, courses: Courses, minor?: Minor, major = '')
   if (/^(math )?math reasoning/i.test(title) || /^mathematics(\/reasoning)? core/i.test(title)) return some(inCore('20', '90'), 'core courses in math and math reasoning');
 
   const either = /elective or minor/i.test(title);
-  if (forMinor(node) && !either && minor?.rules) {
-    const rules = minor.rules.filter(rule => rule.from.length > 0);
+  const listing = minors.filter(minor => minor.rules?.some(rule => rule.from.length > 0));
+  if ((forMinor(node) && !either || isCapstone(node)) && listing.length > 0) {
+    const rules = listing.flatMap(minor => minor.rules!);
     const level = levelIn(title);
-    return some(all.filter(code => rules.some(rule => counts(rule, code)) && (!level || level.fits(numberOf(code)))), `courses for your ${minor.name} minor`);
+    const slot = some(all.filter(code => rules.some(rule => counts(rule, code)) && (!level || level.fits(numberOf(code)))),
+      `courses for your ${listed(listing.map(minor => minor.name))} minor${listing.length > 1 ? 's' : ''}`);
+    if (slot || !isCapstone(node)) return slot;
   }
   if (forMinor(node) && !either) return null;
 
@@ -120,7 +124,7 @@ export function slotFor(node: Node, courses: Courses, minor?: Minor, major = '')
     }
   }
 
-  const free = /\b(free|general) elective|^((approved )?general )?elective( course)?\b|^elective or minor|^advanced (course|elective)|^course, \d|^3000-4000 level course|or elective$/i;
+  const free = /\b(free|general) elective|^((approved )?general )?elective( course)?\b|^elective or minor|^advanced (course|elective)|^course, \d|^3000-4000 level course|or (approved )?(advanced )?elective$/i;
   if (free.test(title) && !/ARTH|lab$/i.test(title)) {
     const level = levelIn(title);
     return some(all.filter(code => level ? level.fits(numberOf(code)) : numberOf(code) < '5000'), `courses ${level?.words ?? 'of any level'}`, true);

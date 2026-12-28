@@ -1,5 +1,5 @@
 import type { StudentRecord } from './record';
-import type { PlanState } from './planState';
+import { upgrade, type PlanState } from './planState';
 
 /** A copy of everything the site keeps in this browser, to save as a file */
 export type Backup = { app: 'cougardegree'; saved: string; last?: string; record?: StudentRecord; plans: Record<string, Partial<PlanState>> };
@@ -17,15 +17,18 @@ const PARTS: { [Key in keyof PlanState]: (value: unknown) => boolean } = {
   profs: value => isObject(value) && isTexts(Object.values(value)),
   classes: value => isObject(value) && Object.values(value).every(isTexts),
   choices: value => isObject(value) && Object.values(value).every(Number.isInteger),
-  minor: value => value === null || typeof value === 'string',
+  minors: isTexts,
+  own: value => isObject(value) && Object.values(value).every(list => isObject(list) && Number.isInteger(list.hours) && isTexts(list.codes)),
+  second: value => value === null || typeof value === 'string',
   start: value => isObject(value) && /^(Spring|Summer|Fall)$/.test(String(value.season)) && Number.isInteger(value.year),
   limit: Number.isInteger,
   summers: value => typeof value === 'boolean',
   spread: value => typeof value === 'boolean'
 };
 
+const partsOf = (value: Record<string, unknown>) => Object.entries(PARTS).flatMap(([key, fits]) => fits(value[key]) ? [[key, value[key]]] : []);
 const planOf = (value: unknown): Partial<PlanState> | null => !isObject(value) || !isTexts(value.done) ? null
-  : Object.fromEntries(Object.entries(PARTS).flatMap(([key, fits]) => fits(value[key]) ? [[key, value[key]]] : []));
+  : Object.fromEntries(partsOf(upgrade(value)));
 
 function recordFrom(value: unknown): StudentRecord | undefined {
   if (!isObject(value) || !Array.isArray(value.attempts)) return undefined;
@@ -34,7 +37,8 @@ function recordFrom(value: unknown): StudentRecord | undefined {
     && [a.instructors, a.core].every(list => list === undefined || isTexts(list)));
   const numbers = ['gpa', 'hours', 'printed', 'printedHours', 'drops', 'target'].every(key => value[key] === undefined || Number.isFinite(value[key]));
   const names = value.professors === undefined || isObject(value.professors) && isTexts(Object.values(value.professors));
-  return fits && numbers && names && (value.minor === undefined || typeof value.minor === 'string') ? value as StudentRecord : undefined;
+  const programs = [value.minors, value.plans].every(list => list === undefined || isTexts(list));
+  return fits && numbers && names && programs && (value.minor === undefined || typeof value.minor === 'string') ? value as StudentRecord : undefined;
 }
 
 export function makeBackup(store: Store, now: Date): Backup {

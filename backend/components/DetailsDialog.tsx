@@ -49,6 +49,8 @@ type Props = {
   /** On a row for a minor: the one that was picked, or a way to pick one */
   minor?: Minor;
   onMinor?: () => void;
+  /** On a row that can hold the capstone, while none is picked */
+  onCapstone?: () => void;
   /** The professor picked for each course */
   profs: Record<string, string>;
   onProfessor: (code: string, name: string | null) => void;
@@ -63,7 +65,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function DetailsDialog({ id, names, onNames, map, courses, grades, term, why, targets, onMove, state, choice, used, slot, ready, minor, onMinor, profs, onProfessor, week, onWeek, credits, onChoice, onUse, onToggle, onClose }: Props) {
+export function DetailsDialog({ id, names, onNames, map, courses, grades, term, why, targets, onMove, state, choice, used, slot, ready, minor, onMinor, onCapstone, profs, onProfessor, week, onWeek, credits, onChoice, onUse, onToggle, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (id) dialog.current?.showModal();
@@ -120,6 +122,13 @@ export function DetailsDialog({ id, names, onNames, map, courses, grades, term, 
                 </label>
               ))}
             </fieldset>
+          )}
+
+          {onCapstone && !used && (
+            <section>
+              <p><b>This row is for your capstone.</b> A minor, a second major or two senior courses can be it. If yours fits somewhere else, use the row for any elective.</p>
+              <button type="button" className="button" onClick={onCapstone}>Pick my capstone</button>
+            </section>
           )}
 
           {options.length === 0 && (

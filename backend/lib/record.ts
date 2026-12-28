@@ -11,7 +11,10 @@ export type StudentRecord = {
   printed?: number;
   /** The credits behind that GPA */
   printedHours?: number;
-  /** The minor on their transcript, by name */
+  /** The minors and majors on their transcript, as printed */
+  minors?: string[];
+  plans?: string[];
+  /** Records from before a transcript could name several */
   minor?: string;
   /** Their transcript marks the core as completed */
   coreDone?: true;
@@ -28,15 +31,17 @@ export const NO_RECORD: StudentRecord = { attempts: [] };
 /** A record the transcript page hands to the planner, also when the browser stores nothing */
 export const handoff: { record?: StudentRecord } = {};
 
+export const minorsOf = ({ minors, minor }: StudentRecord): string[] => minors ?? (minor ? [minor] : []);
+
 const count = (attempts: Attempt[]) => {
   const own = gpaOf(attempts);
   return { hours: own.hours || undefined, gpa: own.hours > 0 ? Math.round(own.gpa * 1000) / 1000 : undefined };
 };
 
 /** UH's printed GPA wins over the one counted here */
-export function recordOf({ attempts, gpa, hours, minor, coreDone, drops }: Transcript, old: StudentRecord = NO_RECORD): StudentRecord {
+export function recordOf({ attempts, gpa, hours, minors, plans, coreDone, drops }: Transcript, old: StudentRecord = NO_RECORD): StudentRecord {
   const counted = count(attempts);
-  return { attempts, target: old.target, professors: old.professors, hours: counted.hours, gpa: gpa ?? counted.gpa, printed: gpa, printedHours: hours, minor, coreDone, drops };
+  return { attempts, target: old.target, professors: old.professors, hours: counted.hours, gpa: gpa ?? counted.gpa, printed: gpa, printedHours: hours, minors, plans, coreDone, drops };
 }
 
 /** The record after the student corrects a grade, or takes a class out with null */

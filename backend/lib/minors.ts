@@ -1,3 +1,4 @@
+import { isCapstone } from './capstone';
 import type { DegreeMap, Node } from './degreeMap';
 import { isAdvanced, isElective } from './passed';
 import type { Courses, Degree } from './types';
@@ -28,7 +29,12 @@ export type Minor = {
   college?: string;
   /** Hours that may also count for the major */
   share?: number;
+  /** The student added the course list themselves */
+  own?: true;
 };
+
+/** The course list of a minor that is only in UH's catalog, as the student copied it */
+export type OwnList = { hours: number; codes: string[] };
 
 export type Use = { code: string; credits: number; passed: boolean };
 export type RuleState = { rule: Rule; uses: Use[]; left: number };
@@ -75,6 +81,35 @@ const plain = (name: string) => name.toLowerCase().replace('&', 'and').replace('
 /** The minor a transcript names */
 export const minorNamed = (minors: Minor[], name: string) => minors.find(minor => !minor.major && plain(minor.name) === plain(name));
 
+/** The minors with the lists a student added to those without one */
+export const withOwn = (minors: Minor[], own: Record<string, OwnList>): Minor[] => minors.map(minor => {
+  const list = own[minor.id];
+  return minor.rules || !list ? minor : { ...minor, own: true, hours: list.hours, rules: [{ credits: list.hours, title: 'From your list', from: list.codes }] };
+});
+
+const LISTED = /\b([A-Z]{2,4})[ \t-]*(\d{4})\b|(?:,|\/|&|\bor\b|\band\b)\s*(\d{4})\b/g;
+
+/** Finds the courses and the hours in the text of UH's page. "ACCT 3366, 3367" is two courses. */
+export function readList(text: string, known: { has(code: string): boolean }): { hours?: number; codes: string[] } {
+  const codes = new Set<string>();
+  let subject = '';
+  for (const [, word, number, bare] of text.matchAll(LISTED)) {
+    if (word) subject = word;
+    const code = `${subject} ${number ?? bare}`;
+    if (known.has(code)) codes.add(code);
+  }
+  // the whole minor comes before its parts, and no UH minor is under 12 hours
+  const hours = [...text.matchAll(/\b(\d{2})\s*(?:total\s+|semester\s+|credit\s+)*(?:hours|credits)\b/gi)].map(([, n]) => Number(n)).find(n => n >= 12 && n <= 36);
+  return { hours, codes: [...codes] };
+}
+
+/** The minors that still miss credits, with only the parts that do */
+export const unfinished = (minors: Minor[], passed: string[], planned: string[], courses: Courses): Minor[] => minors.flatMap(minor => {
+  if (!minor.rules) return [];
+  const rules = fillRules(minor, passed, planned, courses).filter(({ left }) => left > 0).map(({ rule }) => rule);
+  return rules.length > 0 ? [{ ...minor, rules }] : [];
+});
+
 export type Closest = { minor: Minor; covered: number };
 
 /** Minors the student could take, with the ones their courses already cover the most first */
@@ -91,11 +126,12 @@ export function closestMinors(minors: Minor[], degree: Pick<Degree, 'major' | 'c
 /** Rows UH's own map keeps for a minor */
 export const forMinor = (node: Node) => !node.item.options && /\bminor\b/i.test(node.title);
 
-/** Open rows of the degree a minor can go in: rows for a minor first, then electives */
+/** Open rows of the degree a minor can go in: rows for a minor first, then the capstone, then electives */
 export function roomFor(map: DegreeMap, done: ReadonlySet<string>, used: Record<string, string>): Node[] {
-  return map.nodes.filter(node => !node.item.options && !node.item.core && !done.has(node.id) && !used[node.id] && (forMinor(node) || isElective(node)))
-    .sort((a, b) => Number(forMinor(b)) - Number(forMinor(a)));
+  return map.nodes.filter(node => !node.item.options && !node.item.core && !done.has(node.id) && !used[node.id] && (forMinor(node) || isCapstone(node) || isElective(node)))
+    .sort((a, b) => rank(a) - rank(b));
 }
+const rank = (node: Node) => forMinor(node) ? 0 : isCapstone(node) ? 1 : 2;
 
 export type Placed = { used: Record<string, string>; choices: Record<string, number>; extra: string[] };
 

@@ -51,7 +51,7 @@ function fitsSlot(node: Node, code: string, courses: Courses): boolean {
 
 /** Rows any course can fill, except that advanced ones want 3000 level or up */
 export const isElective = (node: Node) => !node.item.options
-  && /\bfree elective|^((approved )?general )?elective( course)?\b|^advanced (course|elective)|^course, 3000/i.test(node.title) && !/ARTH|capstone$/i.test(node.title);
+  && /\bfree elective|^((approved )?general )?elective( course)?\b|^(NSM )?capstone or .*elective|^advanced (course|elective)|^course, 3000/i.test(node.title) && !/ARTH|capstone$/i.test(node.title);
 export const isAdvanced = (node: Node) => /advanced|3000/i.test(node.title);
 
 /**

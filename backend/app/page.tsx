@@ -25,7 +25,7 @@ export default function Home() {
       <section className="majors" id="majors" aria-labelledby="majors-title">
         <h2 id="majors-title">Every degree map</h2>
         <p className="lead">{degrees.length} plans from UH&apos;s own pages, nearly all from 2026-2027. Each page says which year it uses.</p>
-        <p className="lead">Planning a minor too? Open your major and go to its checklist.</p>
+        <p className="lead">Doing a minor or a second major too? Open your main major, and add it under My plan.</p>
         <nav className="jump" aria-label="Colleges">
           {colleges.map(([college]) => <a key={college} href={`#${anchor(college)}`}>{college}</a>)}
         </nav>

@@ -73,7 +73,7 @@ test('a link brings back the same plan', () => {
   // courses on top of the degree are rows of their own, and the link carries them and the minor
   const added = ['MATH 4310', 'MATH 4364'];
   const wider = buildDegreeMap(withAdded(degree('computer-science-bs'), added, courses), courses);
-  const more = { ...state, minor: 'mathematics', added, done: [...state.done, '+MATH 4310'] };
+  const more = { ...state, minors: ['mathematics', 'accounting'], own: { accounting: { hours: 15, codes: ['ACCT 2301', 'ACCT 3366'] } }, second: 'mathematics-bs', added, done: [...state.done, '+MATH 4310'] };
   const link = new URLSearchParams(toQuery(wider, more));
   expect(addedIn(link)).toEqual(added);
   expect(fromQuery(wider, link, today)).toEqual(more);

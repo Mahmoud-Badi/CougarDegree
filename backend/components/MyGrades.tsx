@@ -146,7 +146,7 @@ export function MyGrades(props: Props) {
       </section>
 
       {record.printed !== undefined && !attempts.some(a => a.term) && (
-        <p className="alert" role="status"><b>Add your transcript again.</b> The site now reads semesters, professors and your minor from it. <Link href="/my-grades">Read it again</Link></p>
+        <p className="alert" role="status"><b>Add your transcript again.</b> The site now reads semesters, professors and your minors from it. <Link href="/my-grades">Read it again</Link></p>
       )}
       {off && (
         <p className="alert" role="status"><b>Check the grades below.</b> Your transcript prints a {show(off.printed)} GPA{off.printedHours !== undefined && ` from ${off.printedHours} credits`}, but the classes read here make {show(off.counted)}{off.printedHours !== undefined && ` from ${off.countedHours}`}. A class may be missing or read wrong. Tap a grade to fix it.</p>

@@ -16,6 +16,8 @@ type Props = {
   /** The professor picked for a course */
   profs: Record<string, string>;
   choices: Record<string, number>;
+  /** What a row is for besides the major, such as "Mathematics minor" */
+  tags: ReadonlyMap<string, string>;
   /** Rows that move graduation when they are put off */
   urgent?: ReadonlySet<string>;
   /** Rows in a semester where they do not fit, and why */
@@ -35,7 +37,7 @@ const SETTLE = { type: 'spring', stiffness: 260, damping: 32, mass: .9 } as cons
 const SETTLE_MS = 620;
 const STRUGGLED = { low: 'Few past students struggled', medium: 'Some past students struggled', high: 'Many past students struggled' };
 
-export function CourseBoard({ map, columns, states, used, profs, choices, urgent, trouble, label, onCard, onDetails, onColumn, onMove }: Props) {
+export function CourseBoard({ map, columns, states, used, profs, choices, tags, urgent, trouble, label, onCard, onDetails, onColumn, onMove }: Props) {
   const still = useReducedMotion();
   const board = useRef<HTMLDivElement>(null);
   const cards = useRef(new Map<string, HTMLElement>());
@@ -203,6 +205,7 @@ export function CourseBoard({ map, columns, states, used, profs, choices, urgent
                           {node.title !== code && <span className="card-name">{node.title}</span>}
                           {course && <span className="card-note">{course}</span>}
                           {onMove && wanted.length > 0 && <span className="card-with">with {[...new Set(wanted)].join(' and ')}</span>}
+                          {tags.has(id) && <span className="card-with">for {tags.get(id)}</span>}
                           {trouble.has(id) && <span className="card-note" data-wrong>{trouble.get(id)}</span>}
                           {urgent?.has(id) && !trouble.has(id) && <span className="card-note">Can&apos;t wait</span>}
                           <span className="sr-only">{{ passed: 'Passed', open: 'Open to you', locked: 'Not open yet' }[state]}</span>

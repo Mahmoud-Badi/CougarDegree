@@ -6,7 +6,7 @@ import { habitOf, notesOn, readyFor, repeats, slotFor, sortCourses } from './slo
 
 const nodes = degrees.flatMap(degree => buildDegreeMap(degree, courses, {}, grades).nodes);
 const row = (title: string, credits = 3) => ({ title, credits, codes: [], item: { title, credits } }) as unknown as Node;
-const codesFor = (title: string, credits?: number, ...rest: [minor?: Parameters<typeof slotFor>[2], major?: string]) => slotFor(row(title, credits), courses, ...rest)?.codes ?? null;
+const codesFor = (title: string, credits?: number, ...rest: [minors?: Parameters<typeof slotFor>[2], major?: string]) => slotFor(row(title, credits), courses, ...rest)?.codes ?? null;
 
 describe('slotFor', () => {
   it('gives a COSC elective only advanced COSC courses', () => {
@@ -44,7 +44,7 @@ describe('slotFor', () => {
   it('shows the courses of the picked minor, and nothing before one is picked', () => {
     const minor = minors.find(one => one.rules?.some(rule => rule.from.length > 5) && !one.major)!;
     expect(codesFor('Minor course')).toBeNull();
-    expect(codesFor('Minor course', 3, minor)!.length).toBeGreaterThan(0);
+    expect(codesFor('Minor course', 3, [minor])!.length).toBeGreaterThan(0);
   });
 
   it('does not guess when the name says too little', () => {

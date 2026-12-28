@@ -74,7 +74,7 @@ export function FillRow({ title, slot, courses, grades, names, onNames, used, pa
           <button type="button" className="button" onClick={onMinor}>Pick a minor</button>
           <p className="fine">Or find a course yourself.</p>
         </>
-      ) : minor ? <p>UH lists the classes for the {minor.name} minor on <a href={minor.url} target="_blank" rel="noreferrer">its own page</a>. Find the one you want here.</p>
+      ) : minor ? <p>I don&apos;t have the classes for the {minor.name} minor yet. Copy them from <a href={minor.url} target="_blank" rel="noreferrer">UH&apos;s page</a> into your checklist, or find the one you want here.</p>
         : <p className="fine">UH&apos;s map only says &ldquo;{title}&rdquo;, so I can&apos;t tell which classes count. Ask your advisor for the list, then find the class here.</p>}
       {search}
     </section>

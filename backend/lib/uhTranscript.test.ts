@@ -105,9 +105,9 @@ test('instructors, core areas, repeats, minor and milestones are read', () => {
   expect(find('MATH 2305', 'Fall 2023').repeated).toBe(true);
   expect(find('MATH 2305', 'Spring 2024').repeated).toBeUndefined();
   expect(lowGrades(attempts)).toEqual([]); // the D was repeated with a C
-  expect(read).toMatchObject({ gpa: 2.751, hours: 20, coreDone: true, drops: 1, minor: 'Mathematics' });
+  expect(read).toMatchObject({ gpa: 2.751, hours: 20, coreDone: true, drops: 1, minors: ['Mathematics'], plans: ['Plan: Computer Science, BS Major'] });
   expect(guessMajor(read.programs, majors)?.id).toBe('computer-science-bs'); // not the minor
-  expect(minorNamed(minors, read.minor!)?.id).toBe('mathematics');
+  expect(minorNamed(minors, read.minors[0])?.id).toBe('mathematics');
   expect(JSON.stringify(recordOf(read))).not.toContain('Sam');
 });
 
@@ -192,7 +192,7 @@ MATH 2413 Calculus I 4.000 4.000 A 16.000`, known);
     ['ENGL 1301', 3, true, undefined], ['BIOL 1306', 3, true, undefined], ['COMM ELEC', 3, true, undefined],
     ['COSC 1336', 3, false, 'Fall 2024'], ['MATH 2413', 4, false, 'Fall 2024']
   ]);
-  expect(recordOf({ attempts, programs: [] })).toMatchObject({ gpa: 3.571, hours: 7 }); // no transfer grades in it
+  expect(recordOf({ attempts, programs: [], minors: [], plans: [] })).toMatchObject({ gpa: 3.571, hours: 7 }); // no transfer grades in it
 });
 
 test('a year in a title is not a course, and a repeat for a better grade counts once', () => {
